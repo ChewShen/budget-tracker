@@ -112,6 +112,19 @@ export function useInbox(enabled: boolean) {
     load();
   }, [load]);
 
+  // The number on the home-screen icon: payments waiting here (iPhone 16.4+ and most browsers;
+  // on iPhone it shows once notifications are allowed).
+  useEffect(() => {
+    if (!enabled || !isLoaded || typeof navigator === "undefined") return;
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    try {
+      const done = items.length > 0 ? nav.setAppBadge?.(items.length) : nav.clearAppBadge?.();
+      done?.catch(() => {});
+    } catch {
+      // Not supported here: nothing to show.
+    }
+  }, [enabled, isLoaded, items.length]);
+
   // Marks an item done (after its expense was added) or dismissed.
   const resolve = async (item: InboxItem, status: "accepted" | "dismissed") => {
     setItems((prev) => prev.filter((i) => i.id !== item.id));

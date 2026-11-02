@@ -6,6 +6,7 @@ import { BellOff, BellRing, Share } from "lucide-react";
 import { useBudget } from "@/lib/budget-context";
 import { disablePush, enablePush, usePushState, useReminderPrefs, type PushState } from "@/lib/push";
 import { buildReminders, REMINDER_TYPES } from "@/lib/reminders";
+import { useInbox } from "@/lib/automation";
 
 function Switch({ checked, disabled, onChange, children }: {
   checked: boolean;
@@ -142,9 +143,13 @@ export default function RemindersSettingsPage() {
   const { mode, bills, tags, categories, transactions, budgets, goals, showToast } = useBudget();
   const isCloud = mode === "cloud";
   const { prefs, update, error } = useReminderPrefs(isCloud);
+  const inbox = useInbox(isCloud);
 
   const today = format(new Date(), "yyyy-MM-dd");
-  const preview = buildReminders({ today, bills, tags, categories, transactions, budgets, goals }, prefs);
+  const preview = buildReminders(
+    { today, bills, tags, categories, transactions, budgets, goals, inboxPending: inbox.items.length },
+    prefs
+  );
 
   return (
     <>

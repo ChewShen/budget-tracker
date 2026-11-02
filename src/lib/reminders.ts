@@ -13,17 +13,19 @@ export interface ReminderPrefs {
   vouchers: boolean;
   budgets: boolean;
   daily_log: boolean;
+  inbox: boolean;
 }
 
 export type ReminderKind = keyof ReminderPrefs;
 
-export const DEFAULT_REMINDER_PREFS: ReminderPrefs = { bills: true, vouchers: true, budgets: true, daily_log: false };
+export const DEFAULT_REMINDER_PREFS: ReminderPrefs = { bills: true, vouchers: true, budgets: true, daily_log: false, inbox: true };
 
 export const REMINDER_TYPES: { kind: ReminderKind; label: string; description: string }[] = [
   { kind: "bills", label: "Bills", description: "The day before a bill is due, and once if it's overdue. Skips automatic bills." },
   { kind: "vouchers", label: "Expiring vouchers", description: "3 days and 1 day before a goal's voucher or discount expires." },
   { kind: "budgets", label: "Budgets", description: "Once when a budget reaches 80%, and once when it goes over." },
   { kind: "daily_log", label: "Nothing logged today", description: "An evening nudge on days with no expenses." },
+  { kind: "inbox", label: "Inbox waiting", description: "In the evening, when payments from your Shortcuts are waiting to be added." },
 ];
 
 export const BUDGET_NEAR_RATIO = 0.8;
@@ -44,6 +46,7 @@ export interface ReminderData {
   transactions: Transaction[]; // at least this month's
   budgets: Budget[];
   goals: Goal[];
+  inboxPending?: number; // payments waiting in the Inbox
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -172,6 +175,19 @@ function dailyLogReminders({ today, transactions }: ReminderData): Reminder[] {
   ];
 }
 
+function inboxReminders({ today, inboxPending }: ReminderData): Reminder[] {
+  if (!inboxPending) return [];
+  return [
+    {
+      key: `inbox:${today}`,
+      kind: "inbox",
+      title: `${inboxPending} payment${inboxPending === 1 ? "" : "s"} waiting in your Inbox`,
+      body: "Check and add them in a tap so today adds up.",
+      url: "/inbox",
+    },
+  ];
+}
+
 // Everything worth a notification today, for the reminder types switched on.
 export function buildReminders(data: ReminderData, prefs: ReminderPrefs): Reminder[] {
   return [
@@ -179,5 +195,6 @@ export function buildReminders(data: ReminderData, prefs: ReminderPrefs): Remind
     ...(prefs.vouchers ? voucherReminders(data) : []),
     ...(prefs.budgets ? budgetReminders(data) : []),
     ...(prefs.daily_log ? dailyLogReminders(data) : []),
+    ...(prefs.inbox ? inboxReminders(data) : []),
   ];
 }
