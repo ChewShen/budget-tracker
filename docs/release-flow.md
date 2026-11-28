@@ -4,25 +4,22 @@ This document describes the branching strategy, verification pipeline, CI/CD aut
 
 ---
 
-## 1. Branching Strategy (Git Flow / Multi-Stage)
+## 1. Branching Strategy (Working Branch → `main`)
 
-We use a clean, production-stable multi-tier branching model:
+Work happens on a working branch and goes into `main` through a Pull Request:
 
 ```
-[feature/chewshen] ────────┐
-                           ▼
-  dev  ────────────────────●──────────────┐ (Staging & Integration)
-                                          ▼
-  main ───────────────────────────────────●───────────► (Production)
-                                          ▲
-                                          │
-                                    Git Tag: v0.2.0
-                                    Auto-deploy to Vercel
+[chewshen / feat/<name>] ──●── PR (CI + Vercel preview) ──┐
+                                                          ▼
+  main ───────────────────────────────────────────────────●───────────► (Production)
+                                                          ▲
+                                                          │
+                                                    Git Tag: vX.Y.Z
+                                                    Auto-deploy to Vercel
 ```
 
-* **`main`**: The production branch. Every commit on `main` is production-ready and automatically triggers a live deployment on Vercel.
-* **`dev`**: The integration branch. Features are merged here via Pull Requests for staging verification before promoting to `main`.
-* **Feature Branches (`chewshen`, `feat/<name>`)**: Active working branches for development.
+* **`main`**: The production branch. Every commit on `main` is production-ready and automatically triggers a live deployment on Vercel. The `protect-main` ruleset requires a Pull Request and blocks force-pushes and deletion.
+* **Working Branches (`chewshen`, `feat/<name>`)**: Active development. The PR's Vercel preview URL is the staging check before merging. (There used to be a `dev` branch between these and `main`; it was dropped because there's no separate staging server, so it only added a second PR.)
 * **Fix Branches (`fix/<bug-name>`)**: Targeted patches and bug fixes.
 * **Hotfix Branches (`hotfix/<issue>`)**: Emergency production fixes branched directly from `main`.
 
@@ -34,7 +31,7 @@ We use a clean, production-stable multi-tier branching model:
 flowchart LR
     A["1. Develop & Test<br/>(Local Dev Server)"] --> B["2. Pre-Release Checks<br/>(Typecheck, Lint, Formulas)"]
     B --> C["3. Version Bump & Changelog<br/>(docs/version-bump.md)"]
-    C --> D["4. PR to 'dev'<br/>(Code Review)"]
+    C --> D["4. PR to 'main'<br/>(CI + Preview + Review)"]
     D --> E["5. Merge & Tag to 'main'<br/>(git tag vX.Y.Z)"]
     E --> F["6. Vercel CI/CD<br/>(Production Deployment)"]
     F --> G["7. Smoke Test<br/>(Mobile PWA + Desktop)"]
@@ -68,7 +65,7 @@ npm run build        # Next.js production build verification
 ## 4. Deployment Pipeline (CI/CD)
 
 ### Continuous Integration (GitHub Actions)
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `chewshen`, `dev` and `main`, and on every pull request to `dev` or `main`:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `chewshen` and `main`, and on every pull request to `main`:
 1. Clean install dependencies (`npm ci`, Node 22).
 2. TypeScript type-check.
 3. ESLint.
@@ -88,11 +85,11 @@ Vitest, in [`tests/`](../tests/), about a second for the lot:
 - `tests/ingest-endpoint.test.ts`: `/api/ingest` with a stand-in database: token errors, duplicates, the Inbox cap and the notification text.
 - `tests/db/`: an in-memory Postgres ([PGlite](https://pglite.dev)) with stand-ins for Supabase's roles, `auth.users`, `auth.uid()` and pg_cron. It builds the database as a real one was built (the README's initial tables, an example spreadsheet import, `secure_rls.sql`, then every migration in the README's order), runs the migrations a second time, and then signs in as two accounts to check that neither can see, change or point at the other's data.
 
-New migration? Add it to the README's Migrations list; the database tests pick it up from there. New table? Add it to `OWNED_TABLES` in `tests/db/database.test.ts` so the privacy checks cover it.
+New migration? Add it to the README's Migrations list (the database tests pick it up from there) and make the same change in `scripts/schema.sql` (`tests/db/schema.test.ts` checks a fresh install matches). New table? Add it to `OWNED_TABLES` in `tests/db/database.test.ts` so the privacy checks cover it.
 
 ### Continuous Deployment (Vercel)
 * Every push builds on Vercel; the build also type-checks and lints, so a broken build never goes live.
-* Pushes to `main` deploy to production; other branches (`dev`, `chewshen`) get a preview URL.
+* Pushes to `main` deploy to production; other branches (`chewshen`, `feat/<name>`) get a preview URL.
 * Preview deployments use the **same Supabase project** as production, so test data entered there is real data.
 * Environment variables are set in Vercel → Settings → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and for reminders `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the Supabase **secret** key, `sb_secret_…`) and `CRON_SECRET` (see README → Reminders). `NEXT_PUBLIC_` values are baked in at build time, so changing one needs a redeploy.
 * **Database migrations are run by hand** in the Supabase SQL Editor, in the order the README lists them, before or right after the deploy that needs them. The app tolerates a missing migration (it says which file to run), so the order is forgiving.

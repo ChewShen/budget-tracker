@@ -89,7 +89,7 @@ git push
 ### Step 6: Tag the Release
 Tags are annotated and point at the released code. Pick one:
 
-* **Normal release** (after the PR is merged through `dev` into `main`): tag the merge commit on `main`.
+* **Normal release** (after the PR is merged into `main`): tag the merge commit on `main`.
   ```bash
   git checkout main && git pull
   git tag -a vX.Y.Z -m "vX.Y.Z: <summary>"

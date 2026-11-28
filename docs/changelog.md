@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.28.0] - 2026-11-28
+
+### Added
+- **One-file fresh install**: `scripts/schema.sql` sets up a new Supabase project in one run, locked down from the start (README → Quick setup). `tests/db/schema.test.ts` checks it builds exactly the same database as the step-by-step setup and migrations, and that new accounts on it get their starter data and see only their own.
+
+### Changed
+- **Branches**: dropped `dev`; work goes from `chewshen` straight into `main` by Pull Request (CI and the Vercel preview are the check). CI now runs on pushes to `chewshen` and `main` and on PRs into `main`.
+
+### Fixed
+- **Database tests on Windows**: the test harness now reads the README with CRLF line endings (Git's `core.autocrlf`), so `npm test` passes on a Windows checkout.
+
+---
+
 ## [0.27.1] - 2026-10-10
 
 ### Changed

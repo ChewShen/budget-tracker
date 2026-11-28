@@ -1,13 +1,13 @@
 name: CI
 
-# Checks every push to the working branches and every PR into dev/main: types, lint, the tests
+# Checks every push to the working branch and main, and every PR into main: types, lint, the tests
 # (money and date logic, receipt reading, the Shortcut endpoint, and the database: every
 # migration replayed, then each account checked to see only its own data) and a production build.
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [main]
   push:
-    branches: [chewshen, dev, main]
+    branches: [chewshen, main]
 
 concurrency:
   group: ci-${{ github.ref }}
