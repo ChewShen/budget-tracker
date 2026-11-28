@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Planned
+- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
+- [ ] Configure custom domain (optional).
+
+---
+
+## [0.28.0] - 2026-11-28
+
 ### Added
 - **One-file fresh install**: `scripts/schema.sql` sets up a new Supabase project in one run, locked down from the start (README → Quick setup). `tests/db/schema.test.ts` checks it builds exactly the same database as the step-by-step setup and migrations, and that new accounts on it get their starter data and see only their own.
 
@@ -17,10 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Database tests on Windows**: the test harness now reads the README with CRLF line endings (Git's `core.autocrlf`), so `npm test` passes on a Windows checkout.
-
-### Planned
-- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
-- [ ] Configure custom domain (optional).
 
 ---
 
