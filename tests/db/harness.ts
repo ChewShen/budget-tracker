@@ -8,7 +8,8 @@ import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp";
 // import → secure_rls.sql → every migration in the README's order. Then tests act as signed-in users.
 
 const ROOT = join(__dirname, "..", "..");
-const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+// Windows checkouts (core.autocrlf) have CRLF line endings; the README parsing below expects \n.
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
 
 export const OWNER_EMAIL = "owner@example.com";
 export const MIGRATION_FILES = readdirSync(join(ROOT, "scripts/migrations"))
@@ -102,6 +103,52 @@ export async function buildDatabase(): Promise<{ db: PGlite; ownerId: string }> 
     if (DATA_AFTER[file]) await run(db, `data after ${file}`, DATA_AFTER[file](owner.rows[0].id));
   }
   return { db, ownerId: owner.rows[0].id };
+}
+
+// A new install: the Supabase stand-ins, then scripts/schema.sql on its own.
+export async function buildFreshDatabase(): Promise<PGlite> {
+  const db = await PGlite.create({ extensions: { uuid_ossp } });
+  await run(db, "supabase-stub.sql", readFileSync(join(__dirname, "supabase-stub.sql"), "utf8"));
+  await run(db, "schema.sql", forPglite(read("scripts/schema.sql")));
+  return db;
+}
+
+export const SCHEMA_SQL = () => forPglite(read("scripts/schema.sql"));
+
+// Everything about the database's structure that the app or its security depends on: tables and
+// columns (in order), constraints, indexes, RLS, policies, functions and who can run them,
+// triggers, table privileges and scheduled jobs. Data is left out.
+export async function schemaSnapshot(db: PGlite) {
+  const q = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
+  const inPublic = "relnamespace = 'public'::regnamespace";
+  return {
+    columns: await q(`
+      SELECT c.relname AS table, a.attnum AS n, a.attname AS column, format_type(a.atttypid, a.atttypmod) AS type,
+             a.attnotnull AS not_null, a.attidentity AS identity, pg_get_expr(d.adbin, d.adrelid) AS default
+      FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+      LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+      WHERE c.${inPublic} AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+      ORDER BY 1, 2`),
+    constraints: await q(`
+      SELECT c.relname AS table, k.conname AS name, pg_get_constraintdef(k.oid) AS def
+      FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid WHERE c.${inPublic} ORDER BY 1, 2`),
+    indexes: await q(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1`),
+    rls: await q(`SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE ${inPublic} AND relkind = 'r' ORDER BY 1`),
+    policies: await q(`
+      SELECT tablename, policyname, permissive, roles::text, cmd, qual, with_check
+      FROM pg_policies WHERE schemaname = 'public' ORDER BY 1, 2`),
+    functions: await q(`
+      SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS args, pg_get_functiondef(p.oid) AS def, p.proacl::text AS acl
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+      ORDER BY 1, 2`),
+    triggers: await q(`
+      SELECT c.relnamespace::regnamespace::text AS schema, c.relname AS table, t.tgname, pg_get_triggerdef(t.oid) AS def
+      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+      WHERE NOT t.tgisinternal AND c.relnamespace IN ('public'::regnamespace, 'auth'::regnamespace) ORDER BY 1, 2, 3`),
+    privileges: await q(`SELECT relname, relkind, relacl::text AS acl FROM pg_class WHERE ${inPublic} AND relkind IN ('r', 'S', 'v') ORDER BY 1`),
+    jobs: await q(`SELECT jobname, schedule, command, active FROM cron.job ORDER BY 1`),
+  };
 }
 
 // Runs every migration again: each one says it's safe to re-run.

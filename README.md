@@ -40,7 +40,7 @@ Guest mode never touches the database and stores nothing in your browser, so **n
 
 What's behind the screens, in short (details and reasons in [`docs/decisions.md`](docs/decisions.md)):
 
-- **Privacy enforced by the database, and tested.** Every table has owner-only Row-Level Security, and an expense, bill, budget or rule can only point at your own categories, tags, goals and accounts. CI rebuilds the whole database from the migrations on a real Postgres ([PGlite](https://pglite.dev)), runs them all twice, and signs in as two accounts to prove neither can see, change or point at the other's data.
+- **Privacy enforced by the database, and tested.** Every table has owner-only Row-Level Security, and an expense, bill, budget or rule can only point at your own categories, tags, goals and accounts. CI rebuilds the whole database from the migrations on a real Postgres ([PGlite](https://pglite.dev)), runs them all twice, and signs in as two accounts to prove neither can see, change or point at the other's data. It also checks that the one-file fresh install (`scripts/schema.sql`) builds exactly the same database.
 - **151 automated tests** ([Vitest](https://vitest.dev)) in about a second: money and date logic (forecast, budgets, instalments by amount, reminders), the receipt reader, the Shortcut endpoint, and the database. GitHub Actions runs them with type-check, lint and a production build on every push and PR.
 - **Backups that are proven to restore.** A weekly GitHub Actions job dumps the database and encrypts it with [age](https://age-encryption.org) before upload (the repo is public); CI backs up a sample database and restores it into an empty Postgres 17 on every push, comparing what came back.
 - **Automation without bank access.** Malaysian banks don't offer third-party linking, so an iPhone Shortcut reads the payment screen on the phone and sends only the text. One rule-based reader (no AI, nothing sent to third parties) handles TnG, banking apps and shop apps, grown from real receipts, each kept as a test with made-up details.
@@ -151,6 +151,17 @@ Why these tools and the main design choices: [`docs/decisions.md`](docs/decision
 ---
 
 ## 🗄️ Database Schema & Setup
+
+### Quick setup (new Supabase project)
+Starting fresh, with no spreadsheet to import? One file does it all:
+1. Supabase Dashboard → **Database → Extensions** → enable **pg_cron** (for the nightly bill auto-add).
+2. Paste [`scripts/schema.sql`](scripts/schema.sql) into the **SQL Editor** and click **Run**. It creates every table already locked down with owner-only Row-Level Security, the new-account setup and the nightly job. The last result should show `rls = true` for every table.
+3. **Authentication → Users → Add user → Create new user** with your email and a strong password (tick **Auto Confirm User**). Your account gets a profile and a starter set of categories and tags.
+4. **Authentication → Sign In / Providers → Email** → turn off **Allow new users to sign up**.
+
+That's it; skip steps 1-4 below. `schema.sql` refuses to run on a database that's already set up; existing databases run only the new files in [Migrations](#4-migrations). CI checks that `schema.sql` builds exactly the same database as steps 1-4.
+
+**Importing a spreadsheet, or already set up the old way?** Follow the steps below.
 
 ### 1. Initial Tables Setup
 Execute the following SQL in your **Supabase SQL Editor**:
@@ -278,6 +289,8 @@ One-off SQL changes for existing databases live in [`scripts/migrations/`](scrip
 - `2026-10-08_instalments_by_amount.sql`: instalment plans count payments by amount (paying early, two months at once or the rest at once all count); the nightly auto-add only adds what's still short for the month. Its last query shows each plan's total and paid.
 - `2026-10-08_instalments_category.sql`: an "Instalments" category (renamable, not deletable) for plans bought from Goals; existing ones move there with their past payments. Plans made in Settings → Monthly bills stay where they are. Its last query lists each plan and its category.
 - `2026-10-08_category_order.sql`: your own order for categories (Settings → Categories & tags → Reorder); existing ones start in alphabetical order.
+
+**Adding a migration?** Make the same change in [`scripts/schema.sql`](scripts/schema.sql) and list the file above. `tests/db/schema.test.ts` fails until a fresh install and a migrated database match.
 
 ### Adding a friend
 Sign-up stays off, so strangers can't create accounts. To give someone their own account:
