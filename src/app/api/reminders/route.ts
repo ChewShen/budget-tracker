@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
   const userIds = [...byUser.keys()];
   const { data: settings } = await db
     .from("reminder_settings")
-    .select("user_id, bills, vouchers, budgets, daily_log")
+    .select("*") // columns added later (inbox) may not exist yet
     .in("user_id", userIds.length ? userIds : ["00000000-0000-0000-0000-000000000000"]);
 
   // users = accounts with a device; nothingDue = of those, how many had no reminders today.
@@ -104,15 +104,20 @@ export async function GET(request: NextRequest) {
 
   for (const [userId, devices] of byUser) {
     const row = settings?.find((s) => s.user_id === userId);
-    const prefs: ReminderPrefs = row
-      ? { bills: row.bills, vouchers: row.vouchers, budgets: row.budgets, daily_log: row.daily_log }
-      : DEFAULT_REMINDER_PREFS;
+    const prefs: ReminderPrefs = row ? { ...DEFAULT_REMINDER_PREFS, ...row } : DEFAULT_REMINDER_PREFS;
 
     const data = await loadData(db, userId, today);
     if (!data) {
       summary.failedAccounts++;
       continue;
     }
+    // Payments waiting in the Inbox: a reminder, and the number on the app icon.
+    const { count: inboxPending } = await db
+      .from("inbox_items")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "pending");
+    data.inboxPending = inboxPending ?? 0;
     const reminders = buildReminders(data, prefs);
     if (!reminders.length) {
       summary.nothingDue++;
@@ -131,7 +136,9 @@ export async function GET(request: NextRequest) {
     let live = devices;
     for (const reminder of due) {
       const results = await Promise.all(
-        live.map((d) => sendPush(d, { title: reminder.title, body: reminder.body, url: reminder.url, tag: reminder.key }))
+        live.map((d) =>
+          sendPush(d, { title: reminder.title, body: reminder.body, url: reminder.url, tag: reminder.key, badge: data.inboxPending })
+        )
       );
       const gone = live.filter((_, i) => results[i] === "gone");
       if (gone.length) {

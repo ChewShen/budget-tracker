@@ -285,6 +285,17 @@ describe("reminders", () => {
     expect(buildReminders(data({}), DEFAULT_REMINDER_PREFS)).toEqual([]);
   });
 
+  it("reminds about payments waiting in the Inbox, once a day", () => {
+    const withInbox = (n: number) =>
+      buildReminders({ ...data({ transactions: [tx("2026-10-04", 1)] }), inboxPending: n }, DEFAULT_REMINDER_PREFS);
+    expect(withInbox(3)).toEqual([
+      { key: "inbox:2026-10-04", kind: "inbox", title: "3 payments waiting in your Inbox", body: "Check and add them in a tap so today adds up.", url: "/inbox" },
+    ]);
+    expect(withInbox(1)[0].title).toBe("1 payment waiting in your Inbox");
+    expect(withInbox(0)).toEqual([]);
+    expect(buildReminders({ ...data({}), inboxPending: 3 }, { ...DEFAULT_REMINDER_PREFS, inbox: false, daily_log: false })).toEqual([]);
+  });
+
   it("gives each reminder a key so it's only sent once", () => {
     const keys = buildReminders(data({ bills: [bill()], transactions: [tx("2026-10-04", 1)] }), DEFAULT_REMINDER_PREFS).map((r) => r.key);
     expect(keys).toEqual(["bill:tag-netflix:2026-10-05:soon"]);

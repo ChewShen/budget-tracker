@@ -5,7 +5,7 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ChevronDown, Copy, ExternalLink, KeyRound, Plus } from "lucide-react";
 import { useBudget } from "@/lib/budget-context";
-import { SHORTCUT_URL, useApiTokens } from "@/lib/automation";
+import { APPLE_PAY_SHORTCUT_URL, LOG_RECEIPT_SHORTCUT_URL, SHORTCUT_URL, useApiTokens } from "@/lib/automation";
 import { MerchantRulesManager } from "@/components/merchant-rules-manager";
 
 function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
@@ -19,6 +19,20 @@ function Step({ n, title, children }: { n: number; title: string; children?: Rea
         {children && <div className="mt-1 space-y-2 text-sm text-muted-foreground">{children}</div>}
       </div>
     </li>
+  );
+}
+
+// "Add the … Shortcut" link to a ready-made shortcut on iCloud.
+function AddShortcut({ href, name }: { href: string; name: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:brightness-95"
+    >
+      Add the {name} Shortcut <ExternalLink className="h-3.5 w-3.5" />
+    </a>
   );
 }
 
@@ -183,6 +197,12 @@ export default function AutomationSettingsPage() {
               Then turn <strong className="text-foreground">Show Banner off</strong> on that screen. Otherwise the banner
               can cover the amount at the top of the receipt.
             </p>
+            <p className="text-xs">
+              Other ways to start it: the <strong className="text-foreground">Action Button</strong> (iPhone Settings →
+              Action Button → Shortcut → Log Payment), or a <strong className="text-foreground">Control Centre</strong> or
+              Lock Screen control (edit Control Centre → Add a Control → Shortcuts → Log Payment). Handy if Back Tap
+              misfires with a case.
+            </p>
           </Step>
         </ol>
 
@@ -239,9 +259,15 @@ export default function AutomationSettingsPage() {
           </summary>
           <p className="mt-4 text-sm text-muted-foreground">
             Some banking apps turn screenshots black, so a double-tap reads nothing (“Not added: nothing readable on
-            this screen”). Their receipts can usually be shared as an image instead. Make a copy of Log Payment that
-            takes a shared image, once:
+            this screen”). Their receipts can usually be shared as an image instead, to a copy of Log Payment that takes
+            a shared image.
           </p>
+          {LOG_RECEIPT_SHORTCUT_URL && (
+            <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <AddShortcut href={LOG_RECEIPT_SHORTCUT_URL} name="Log Receipt" />
+              <p>Get Shortcut → Set Up Shortcut, and paste your token when it asks. Or make it yourself:</p>
+            </div>
+          )}
           <ol className="mt-3 list-decimal space-y-2.5 pl-5 text-sm text-muted-foreground marker:text-foreground">
             <li>
               In <strong className="text-foreground">Shortcuts</strong>, press and hold{" "}
@@ -325,23 +351,67 @@ export default function AutomationSettingsPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h3 className="text-[15px] font-semibold">Apple Pay and Siri</h3>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-          <li>
-            <strong className="text-foreground">Apple Pay, automatic:</strong> Shortcuts → Automation → <Code>+</Code> →{" "}
-            <Code>Transaction</Code> → your cards → Run Immediately. Use <Code>Get Contents of URL</Code> as above, with
-            JSON <Code>amount</Code> = Amount, <Code>merchant</Code> = Merchant, <Code>source</Code> ={" "}
-            <Code>applepay</Code>.
-          </li>
-          <li>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-[15px] font-semibold">Apple Pay, automatic</span>
+              <span className="block text-xs text-muted-foreground">Every Apple Pay tap in a shop goes to the Inbox by itself</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+          </summary>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Wallet gives the shortcut the exact amount and shop, so nothing is read off the screen. Only in-store taps
+            run it (with your iPhone or Watch); online and in-app Apple Pay don&apos;t.
+          </p>
+          {APPLE_PAY_SHORTCUT_URL && (
+            <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <AddShortcut href={APPLE_PAY_SHORTCUT_URL} name="Apple Pay" />
+              <p>iOS 27: Get Shortcut → paste your token when it asks → make sure its trigger is on. Or make it yourself:</p>
+            </div>
+          )}
+          <ol className="mt-3 list-decimal space-y-2.5 pl-5 text-sm text-muted-foreground marker:text-foreground">
+            <li>
+              <strong className="text-foreground">iOS 27:</strong> Shortcuts → <Code>+</Code>, name it{" "}
+              <Code>Log Apple Pay</Code>, and add the trigger <strong className="text-foreground">When Any Card is tapped</strong>{" "}
+              (Wallet). Expand it: pick your cards, <strong className="text-foreground">Automation on</strong>,{" "}
+              <strong className="text-foreground">Notify off</strong>. (iOS 17–26: Automation tab → <Code>+</Code> →{" "}
+              <Code>Transaction</Code> / <Code>Wallet</Code> → your cards → Run Immediately → New Blank Automation.)
+            </li>
+            <li>
+              Add <Code>Get Contents of URL</Code> with{" "}
+              <button onClick={() => copy(endpoint, "URL")} className="break-all text-left font-mono text-[12px] text-foreground underline underline-offset-2">
+                {endpoint}
+              </button>
+              , Method <Code>POST</Code>, header <Code>x-api-token</Code> = your token, and Request Body <Code>JSON</Code> with three{" "}
+              <strong className="text-foreground">Text</strong> fields:
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                <li>
+                  <Code>amount</Code>: tap the value, pick <strong className="text-foreground">Shortcut Input</strong>, then tap
+                  that blue bubble and choose <strong className="text-foreground">Amount</strong>
+                </li>
+                <li>
+                  <Code>merchant</Code>: the same, choosing <strong className="text-foreground">Merchant</strong>
+                </li>
+                <li>
+                  <Code>source</Code> = <Code>applepay</Code>
+                </li>
+              </ul>
+            </li>
+            <li>
+              Add <Code>Get Dictionary Value</Code> (<Code>message</Code> in Contents of URL) and{" "}
+              <Code>Show Notification</Code> with the Dictionary Value.
+            </li>
+            <li>Pay something small in a shop with Apple Pay: you should see “RM … · shop / Added to Inbox”.</li>
+          </ol>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Don&apos;t share a shortcut with your token in it: anyone with the link could add to your Inbox. If you did,
+            revoke that token above and create a new one.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
             <strong className="text-foreground">Siri:</strong> a Shortcut that asks for a number and some text and sends
             them as <Code>amount</Code> and <Code>merchant</Code>. Name it “Log expense” and say “Hey Siri, log expense”.
-          </li>
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Tick <strong className="text-foreground">Remember</strong> when adding an Inbox item and that shop&apos;s
-          payments arrive already sorted (see Shops it remembers above).
-        </p>
+          </p>
+        </details>
       </section>
     </>
   );

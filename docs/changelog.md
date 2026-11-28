@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Inbox count on the app icon, and an "Inbox waiting" reminder**: the home-screen icon shows how many payments are waiting (Badging API), and an evening reminder says "3 payments waiting in your Inbox" (on by default, Settings → Reminders). Run `2026-11-02_inbox_reminder.sql`; until then the reminder stays on and the other switches still save.
+- **Apple Pay steps for iOS 27**: Settings → Automation walks through the "When Any Card is tapped" shortcut (with the iOS 17–26 path), offers ready-made shortcut links once `LOG_RECEIPT_SHORTCUT_URL` / `APPLE_PAY_SHORTCUT_URL` are set, and mentions the Action Button and Control Centre as other ways to start Log Payment.
+
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
 - [ ] Configure custom domain (optional).

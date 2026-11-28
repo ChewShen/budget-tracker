@@ -4,7 +4,17 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-// Payload from /api/reminders: { title, body, url, tag }.
+// Payload from /api/reminders: { title, body, url, tag, badge }. badge = payments waiting in the
+// Inbox, shown as the number on the home-screen icon (where the browser supports it).
+const setBadge = (n) => {
+  try {
+    if (typeof n !== "number" || !self.navigator.setAppBadge) return Promise.resolve();
+    return (n > 0 ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge()).catch(() => {});
+  } catch {
+    return Promise.resolve();
+  }
+};
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -13,13 +23,16 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Budget", {
-      body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      tag: data.tag, // same tag replaces an older notification instead of stacking
-      data: { url: data.url || "/" },
-    })
+    Promise.all([
+      self.registration.showNotification(data.title || "Budget", {
+        body: data.body || "",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        tag: data.tag, // same tag replaces an older notification instead of stacking
+        data: { url: data.url || "/" },
+      }),
+      setBadge(data.badge),
+    ])
   );
 });
 

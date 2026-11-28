@@ -289,6 +289,7 @@ One-off SQL changes for existing databases live in [`scripts/migrations/`](scrip
 - `2026-10-08_instalments_by_amount.sql`: instalment plans count payments by amount (paying early, two months at once or the rest at once all count); the nightly auto-add only adds what's still short for the month. Its last query shows each plan's total and paid.
 - `2026-10-08_instalments_category.sql`: an "Instalments" category (renamable, not deletable) for plans bought from Goals; existing ones move there with their past payments. Plans made in Settings → Monthly bills stay where they are. Its last query lists each plan and its category.
 - `2026-10-08_category_order.sql`: your own order for categories (Settings → Categories & tags → Reorder); existing ones start in alphabetical order.
+- `2026-11-02_inbox_reminder.sql`: an evening reminder when payments are waiting in the Inbox (on by default; Settings → Reminders).
 
 **Adding a migration?** Make the same change in [`scripts/schema.sql`](scripts/schema.sql) and list the file above. `tests/db/schema.test.ts` fails until a fresh install and a migrated database match.
 

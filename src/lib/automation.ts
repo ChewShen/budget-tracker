@@ -13,6 +13,11 @@ import type { Tag } from "./types";
 // the box was empty when shared. Checked: no token in the shared file. Set to null to show only the
 // build-it-yourself steps.
 export const SHORTCUT_URL: string | null = "https://www.icloud.com/shortcuts/15788f25fab74a8392166961dd878902";
+// Ready-made "Log Receipt" (takes a shared receipt image) and "Log Apple Pay" (runs on each Apple
+// Pay tap; iOS 27 lets a shortcut carry its own trigger). Same rule: shared with the token box empty
+// and an Import Question, checked before setting. null = show the build-it-yourself steps only.
+export const LOG_RECEIPT_SHORTCUT_URL: string | null = null;
+export const APPLE_PAY_SHORTCUT_URL: string | null = null;
 
 const MISSING_TABLE = ["42P01", "PGRST205"];
 export const AUTOMATION_MIGRATION_HINT = "Run scripts/migrations/2026-10-03_inbox.sql in Supabase first.";
@@ -111,6 +116,19 @@ export function useInbox(enabled: boolean) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // The number on the home-screen icon: payments waiting here (iPhone 16.4+ and most browsers;
+  // on iPhone it shows once notifications are allowed).
+  useEffect(() => {
+    if (!enabled || !isLoaded || typeof navigator === "undefined") return;
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    try {
+      const done = items.length > 0 ? nav.setAppBadge?.(items.length) : nav.clearAppBadge?.();
+      done?.catch(() => {});
+    } catch {
+      // Not supported here: nothing to show.
+    }
+  }, [enabled, isLoaded, items.length]);
 
   // Marks an item done (after its expense was added) or dismissed.
   const resolve = async (item: InboxItem, status: "accepted" | "dismissed") => {

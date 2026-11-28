@@ -135,11 +135,12 @@ export function useReminderPrefs(isCloud: boolean) {
     if (!isCloud) return;
     createClient()
       .from("reminder_settings")
-      .select("bills, vouchers, budgets, daily_log")
+      .select("*")
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) setError(MISSING_TABLE.includes(error.code) ? MIGRATION_HINT : error.message);
-        else if (data) setPrefs(data);
+        // Columns added later (inbox) are missing before their migration: keep their defaults.
+        else if (data) setPrefs({ ...DEFAULT_REMINDER_PREFS, ...data });
       });
   }, [isCloud]);
 
@@ -149,9 +150,14 @@ export function useReminderPrefs(isCloud: boolean) {
     const next = { ...prefs, ...changes };
     setPrefs(next);
     if (!isCloud) return true;
-    const { error } = await createClient()
-      .from("reminder_settings")
-      .upsert({ ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const supabase = createClient();
+    const row = { bills: next.bills, vouchers: next.vouchers, budgets: next.budgets, daily_log: next.daily_log, inbox: next.inbox };
+    let { error } = await supabase.from("reminder_settings").upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    // Before 2026-11-02_inbox_reminder.sql there's no inbox column: save the rest.
+    if (error && ["42703", "PGRST204"].includes(error.code ?? "")) {
+      const older = { bills: row.bills, vouchers: row.vouchers, budgets: row.budgets, daily_log: row.daily_log };
+      ({ error } = await supabase.from("reminder_settings").upsert({ ...older, updated_at: new Date().toISOString() }, { onConflict: "user_id" }));
+    }
     if (!error) return true;
     setPrefs(before);
     setError(MISSING_TABLE.includes(error.code) ? MIGRATION_HINT : error.message);

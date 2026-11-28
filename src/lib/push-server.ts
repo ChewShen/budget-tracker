@@ -37,6 +37,7 @@ export interface PushPayload {
   body: string;
   url: string;
   tag?: string;
+  badge?: number; // payments waiting in the Inbox: shown on the app icon
 }
 
 // "gone" = the device unsubscribed or the app was removed; delete the subscription.

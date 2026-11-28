@@ -171,7 +171,8 @@ CREATE TABLE public.reminder_settings (
   vouchers   boolean NOT NULL DEFAULT true,
   budgets    boolean NOT NULL DEFAULT true,
   daily_log  boolean NOT NULL DEFAULT false,
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  inbox      boolean NOT NULL DEFAULT true -- "payments waiting in your Inbox"
 );
 
 -- Written only by the nightly job (service role): RLS on, no policies.

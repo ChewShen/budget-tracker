@@ -133,7 +133,9 @@ const TOPICS: Topic[] = [
     points: [
       "1. Settings → Automation → Create token, then copy it (it's shown once).",
       "2. Tap Add the Shortcut → Get Shortcut → Set Up Shortcut, and paste the token. If Add Shortcut doesn't respond, tap Skip Configuration: the token is kept.",
-      "3. iPhone Settings → Accessibility → Touch → Back Tap → Double Tap → Log Payment, and turn Show Banner off.",
+      "3. iPhone Settings → Accessibility → Touch → Back Tap → Double Tap → Log Payment, and turn Show Banner off. (Or use the Action Button, or a Control Centre control.)",
+      "Apple Pay: a shortcut with the 'When Any Card is tapped' trigger (iOS 27) sends every in-shop Apple Pay tap to the Inbox. Steps in Settings → Automation → Apple Pay, automatic.",
+      "The home-screen icon shows how many payments are waiting in the Inbox, and an evening reminder says so (Settings → Reminders → Inbox waiting).",
       "Try it: open a TnG receipt and double-tap the back of your phone. Then confirm it in the Inbox.",
       "New items default to Food and the meal for the time you paid (marked as a guess). Shops you've taught it get their own tag.",
       "Tick \"Remember …\" (it starts unticked) and that shop's payments arrive already sorted: \"Always food, meal by time\" keeps the meal following when you paid; \"Always Food · Coffee\" fixes the tag.",

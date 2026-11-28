@@ -178,6 +178,7 @@ Phone notifications around **8pm** (Malaysia time) when something needs you:
 - a **bill** due tomorrow, or once if it's overdue (automatic bills are skipped)
 - a goal's **voucher** expiring in 3 days or 1 day
 - a **budget** reaching 80%, and going over (once each per month)
+- **payments waiting in your Inbox** ("3 payments waiting in your Inbox"), once a day
 - optional: **nothing logged today**
 
 **Settings → Reminders**: **Turn on** for this device (allow notifications when asked), choose which reminders you want, and **Send a test**. **Tonight** previews what your data would trigger right now.
@@ -185,6 +186,7 @@ Phone notifications around **8pm** (Malaysia time) when something needs you:
 - On **iPhone**, this only works from the **home-screen app** (iOS 16.4+), not a Safari tab.
 - Turn it on on each device you want notified. Signing out turns it off on that device.
 - Most nights there's nothing to send; that's normal. Each reminder is sent only once.
+- With reminders on, the **home-screen icon shows a number** for payments waiting in the Inbox, like unread messages.
 
 ---
 
@@ -206,7 +208,7 @@ After paying with TnG (or anything that shows a receipt), **double-tap the back 
 
 *(If there's no Add the Shortcut button yet, open **Build it yourself** on the same page and follow the six steps; it takes about two minutes.)*
 
-**3. Turn on Back Tap.** iPhone **Settings → Accessibility → Touch → Back Tap → Double Tap → Log Payment**. On the same screen, turn **Show Banner off**: otherwise the banner can cover the amount at the top of the receipt when the screen is read.
+**3. Turn on Back Tap.** iPhone **Settings → Accessibility → Touch → Back Tap → Double Tap → Log Payment**. On the same screen, turn **Show Banner off**: otherwise the banner can cover the amount at the top of the receipt when the screen is read. Other ways to start Log Payment: the **Action Button** (iPhone Settings → Action Button → Shortcut → Log Payment) or a **Control Centre / Lock Screen** control (Add a Control → Shortcuts → Log Payment), handy if Back Tap misfires with a case.
 
 <img src="../public/help/back-tap.png" alt="Back Tap: Double Tap set to Log Payment" width="320">
 
@@ -258,7 +260,7 @@ Check them, then **Add**, or **×** if it isn't an expense. **Add all ready** co
 
 ### Apple Pay and Siri (optional)
 
-- **Apple Pay, automatic:** Shortcuts app → **Automation** → **+** → **Transaction** → choose your cards → **Run Immediately**, sending the purchase's **Amount** and **Merchant**. Settings → Automation has the details.
+- **Apple Pay, automatic:** every Apple Pay tap **in a shop** goes to the Inbox by itself, with the exact amount and shop from Wallet (online and in-app Apple Pay don't trigger it). On **iOS 27**: a new shortcut with the trigger **When Any Card is tapped** (Automation on, Notify off) that sends **Shortcut Input → Amount** and **→ Merchant** with `source` = `applepay`. On iOS 17–26 it's **Automation → + → Transaction**. Settings → Automation → *Apple Pay, automatic* has every step. **Never share a shortcut with your token in it**; if you did, revoke that token.
 - **Siri:** a shortcut that asks for an amount and what it was, named e.g. "Log expense". Then say "Hey Siri, log expense".
 
 ### Keep it safe
