@@ -169,8 +169,9 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 
 ## 5. Process & tooling
 
-### Branches: `chewshen` → `dev` → `main`
-- Work happens on `chewshen`, gets integrated on `dev`, and `main` is what Vercel deploys. See [`release-flow.md`](release-flow.md).
+### Branches: `chewshen` → `main`
+- Work happens on `chewshen` (or a `feat/<name>` branch) and goes into `main` by Pull Request; `main` is what Vercel deploys. See [`release-flow.md`](release-flow.md).
+- **Why no `dev`:** until v0.27.1 changes went `chewshen` → `dev` → `main`. With no staging server, `dev` was only a second PR of the same commits; CI on the PR and its Vercel preview URL already give the check before production.
 
 ### One commit per feature, Conventional Commits
 - `feat(scope): …`, `fix(scope): …`, `docs: …`, `chore(release): …`. Each commit builds on its own, so history is easy to read and any commit can be reverted cleanly.
@@ -182,7 +183,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 - Besides type-check and lint: UI changes are clicked through in headless Chrome (desktop and phone widths, via the DevTools protocol), server routes are run against an in-memory fake of Supabase, and push notifications were checked end to end through Google's push service. Bugs found this way are fixed before committing and mentioned in the commit.
 
 ### Automated tests in CI
-- **What:** Vitest (`npm test`, about a second): the money and date logic, receipt reading, the `/api/ingest` endpoint against a stand-in database, and the database itself on PGlite (migrations plus RLS between two accounts). GitHub Actions (`.github/workflows/ci.yml`) runs type-check, lint, the tests and a production build on every push to `chewshen`, `dev` and `main` and on PRs, so a ❌ shows before merging.
+- **What:** Vitest (`npm test`, about a second): the money and date logic, receipt reading, the `/api/ingest` endpoint against a stand-in database, and the database itself on PGlite (migrations plus RLS between two accounts). GitHub Actions (`.github/workflows/ci.yml`) runs type-check, lint, the tests and a production build on every push to `chewshen` and `main` and on PRs into `main`, so a ❌ shows before merging.
 - **Why these and not browser tests first:** These are what can quietly go wrong: money maths, privacy between accounts, and the parser that turns screenshots into expenses. They're fast and don't need a real Supabase or any secrets. Browser tests (Playwright) come later.
 - **Why tests import the app's own code:** The first formula test copied the formulas into the test file, so it checked the copy, not the app. Tests now import from `src/lib`.
 - **Tests must be able to fail:** New checks are proven by breaking the code on purpose (e.g. removing one ownership rule from a migration) and watching the right test go red.
