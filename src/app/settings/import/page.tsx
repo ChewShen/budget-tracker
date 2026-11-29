@@ -5,10 +5,7 @@ import { Copy, FileText, Lock, X } from "lucide-react";
 import { useBudget } from "@/lib/budget-context";
 import { groupRows, PdfPasswordError, readPdfPages, rowsAsText, type PdfRow } from "@/lib/pdf-rows";
 import { parseTng, type TngLine } from "@/lib/statements/tng";
-import { cn, formatCurrency } from "@/lib/utils";
-import { Pager } from "@/components/pager";
-
-const PER_PAGE = 20;
+import { StatementMatch } from "@/components/statement-match";
 
 // Opens a bank or e-wallet statement and shows the transactions read from it (TnG so far), with
 // the raw text rows underneath for building the other banks' readers. Everything stays on this device: the file isn't uploaded or saved.
@@ -23,8 +20,6 @@ export default function StatementReaderPage() {
   const [text, setText] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [showRows, setShowRows] = useState(false);
-  const [listPage, setListPage] = useState(1);
-  const listRef = useRef<HTMLElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const read = async (f: File, pw?: string) => {
@@ -35,7 +30,6 @@ export default function StatementReaderPage() {
       const result = pdf.flatMap((p) => groupRows(p.items, p.page));
       setRows(result);
       setTng(parseTng(pdf));
-      setListPage(1);
       setText(rowsAsText(result));
       setNeedsPassword(false);
     } catch (e) {
@@ -58,12 +52,6 @@ export default function StatementReaderPage() {
       textRef.current?.select();
       showToast({ tone: "error", message: "Couldn't copy. The text is selected: copy it by hand." });
     }
-  };
-
-  const pageCount = tng ? Math.ceil(tng.length / PER_PAGE) : 0;
-  const goToPage = (p: number) => {
-    setListPage(p);
-    listRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
 
   const pages = rows ? new Set(rows.map((r) => r.page)).size : 0;
@@ -134,52 +122,7 @@ export default function StatementReaderPage() {
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       </section>
 
-      {tng && (
-        <section ref={listRef} className="card scroll-mt-20 overflow-hidden">
-          <div className="p-5 pb-3 sm:p-6 sm:pb-3">
-            <h3 className="text-[15px] font-semibold">
-              {tng.length} TnG transaction{tng.length === 1 ? "" : "s"}
-            </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Reloads and moves to and from GO+ are your own money moving, so they won&apos;t count as spending. Failed
-              payments are left out.
-            </p>
-          </div>
-          <ul className="divide-y border-t">
-            {tng.slice((listPage - 1) * PER_PAGE, listPage * PER_PAGE).map((l, i) => (
-              <li key={i} className="flex items-start gap-3 px-5 py-2.5 sm:px-6">
-                <span className="w-12 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
-                  {l.date.slice(8)}/{l.date.slice(5, 7)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{l.description || l.type}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {l.type}
-                    {l.transfer && " · your own money"}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 text-sm font-medium tabular-nums",
-                    l.transfer ? "text-muted-foreground" : l.direction === "in" && "text-success"
-                  )}
-                >
-                  {l.direction === "in" ? "+" : "−"}
-                  {formatCurrency(l.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {pageCount > 1 && (
-            <div className="border-t px-5 py-3 sm:px-6">
-              <Pager page={listPage} pageCount={pageCount} onPage={goToPage} />
-              <p className="mt-1 text-center text-xs text-muted-foreground">
-                {(listPage - 1) * PER_PAGE + 1}–{Math.min(listPage * PER_PAGE, tng.length)} of {tng.length}
-              </p>
-            </div>
-          )}
-        </section>
-      )}
+      {tng && <StatementMatch lines={tng} />}
 
       {rows && tng && (
         <button

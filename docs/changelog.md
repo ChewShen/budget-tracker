@@ -14,9 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Read a statement** (Settings → Alerts & automation): opens a PDF statement, with its password if it has one. The file stays on the device.
   - **TnG eWallet statements** are read into transactions: cells that wrap onto several lines are joined, money in or out comes from how the wallet balance moved, reloads and moves to and from GO+ count as your own money moving, and failed payments are left out. Other statements show their text as rows.
   - Matching statement lines to what's logged (`src/lib/reconcile.ts`): by reference, then amount and date (cards can post a few days late), shop name, and the account that paid. Each expense matches one line at most. Money in, transfers between your own accounts and lines imported before are set aside.
+  - **Importing a TnG statement**: each line is compared with your expenses and the Inbox and marked Logged, In Inbox, Not logged, Check (same amount a few days apart) or Different amount. "To look at" lists only those that need you: send a line to the Inbox, skip it, or say it's the same expense. Importing sends the chosen lines to the Inbox (as "Statement" items, with no meal guessed, since a statement has no time) and remembers every line, so importing the same statement again adds nothing. A line whose Inbox item you dismissed, or whose expense you deleted, comes back next time (marked "removed since the last import", starting on Skip). A line you skipped shows as Skipped when you import again, and can still be sent to the Inbox.
 
 ### Database
-- `2026-11-29_statement_import.sql`: `statement_lines` (lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items, plus a reference and source on expenses. Not needed until the import page uses it.
+- `2026-11-29_statement_import.sql`: `statement_lines` (lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items, plus a reference and source on expenses. **Run it before importing a statement**: the import page asks for it until then.
 
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
