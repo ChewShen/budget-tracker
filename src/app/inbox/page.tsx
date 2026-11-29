@@ -18,6 +18,7 @@ const SOURCE_LABELS: Record<string, string> = {
   shortcut: "Shortcut",
   email: "Email",
   bank: "Bank",
+  statement: "Statement",
 };
 
 // Items keep the text that was read off the screen, so they're read again with the latest rules
@@ -308,7 +309,8 @@ export default function InboxPage() {
           storedTagId: i.suggested_tag_id,
           storedCategoryId: i.suggested_category_id,
           isTransfer: i.isTransfer,
-          when: i.paidAt ?? { hour: sent.getHours(), minute: sent.getMinutes() },
+          // A statement line has a date but no time, and when it was imported says nothing about the meal.
+          when: i.paidAt ?? (i.source === "statement" ? null : { hour: sent.getHours(), minute: sent.getMinutes() }),
           timeOf: i.paidAt ? "payment" : "sending",
           categories,
           tags,

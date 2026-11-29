@@ -37,7 +37,7 @@ export function inboxDefault(opts: {
   storedTagId?: string | null; // what the endpoint suggested when it arrived (used without a rule)
   storedCategoryId?: string | null;
   isTransfer: boolean;
-  when: { hour: number; minute: number };
+  when: { hour: number; minute: number } | null; // null: no time known (a statement line), so no meal guess
   timeOf: "payment" | "sending"; // the receipt's time, or when it was sent if the receipt had none
   categories: Category[];
   tags: Tag[];
@@ -52,7 +52,7 @@ export function inboxDefault(opts: {
     const categoryId = tag?.category_id ?? rule.category_id ?? "";
     if (categoryId && categories.some((c) => c.id === categoryId)) {
       if (tag) return { categoryId, tagId: tag.id, from: "rule", note: null };
-      if (foodCategory(categories)?.id === categoryId) {
+      if (when && foodCategory(categories)?.id === categoryId) {
         const meal = mealFor(categories, tags, when, timeOf);
         if (meal.tag?.category_id === categoryId)
           return { categoryId, tagId: meal.tag.id, from: "rule-meal", note: `meal from the ${meal.note}` };
@@ -61,7 +61,7 @@ export function inboxDefault(opts: {
     }
   }
 
-  if (opts.isTransfer) return { categoryId: "", tagId: "", from: "none", note: null };
+  if (opts.isTransfer || !when) return { categoryId: "", tagId: "", from: "none", note: null };
   const meal = mealFor(categories, tags, when, timeOf);
   if (!meal.tag) return { categoryId: "", tagId: "", from: "none", note: null };
   return { categoryId: meal.tag.category_id, tagId: meal.tag.id, from: "guess", note: `guessed from the ${meal.note}` };

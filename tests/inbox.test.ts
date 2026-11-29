@@ -69,3 +69,11 @@ describe("an Inbox item's category and tag", () => {
     expect(inboxDefault({ ...base, rule: { pattern: "X", category_id: "gone", tag_id: null } }).from).toBe("guess");
   });
 });
+
+describe("Inbox items from a statement", () => {
+  it("don't guess a meal without a time, but still use the shop's rule", () => {
+    const base = { rule: null, isTransfer: false, when: null, timeOf: "payment" as const, categories, tags };
+    expect(inboxDefault(base)).toMatchObject({ from: "none", categoryId: "" });
+    expect(inboxDefault({ ...base, rule: { pattern: "KEDAI", category_id: "food", tag_id: null } })).toMatchObject({ from: "rule", categoryId: "food", tagId: "" });
+  });
+});
