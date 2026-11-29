@@ -61,11 +61,15 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 - **Why:** `src/lib/mock-data.ts` generates plausible months of spending relative to today from a seeded random generator, so the demo always looks current and is the same on every load. Real figures were removed from the codebase and from git history (see [Privacy](#real-data-never-in-the-repo)).
 
 ### Migrations as dated, re-runnable SQL files
-- **Why:** `scripts/migrations/YYYY-MM-DD_name.sql`, run once in the Supabase SQL Editor in the order the README lists them (files from the same day depend on each other, so file names alone don't give the order). Every file uses `IF NOT EXISTS` / `DROP … IF EXISTS`, so running one twice is harmless, and each ends with a check query that shows it worked.
+- **Why:** `scripts/migrations/YYYY-MM-DD_name.sql`, run once in the Supabase SQL Editor in the order `scripts/migrations/README.md` lists them (files from the same day depend on each other, so file names alone don't give the order). Every file uses `IF NOT EXISTS` / `DROP … IF EXISTS`, so running one twice is harmless, and each ends with a check query that shows it worked.
 - **Missing tables are tolerated:** Optional features (bills, goals, budgets, reminders, savings accounts) keep the rest of the app working if their migration hasn't been run yet, and the error message names the file to run. Before the savings-accounts migration, the old balances are shown read-only.
 - **Old scripts can't undo new ones:** Once the multi-user migration has run, `secure_rls.sql` refuses to run and the older category and bill migrations skip the steps that would re-open or cross accounts, because "safe to re-run" has to stay true for every file.
-- **Tested against real Postgres, in CI:** `tests/db/` replays the whole history on an in-memory Postgres (PGlite): the README's initial tables, an example import, `secure_rls.sql`, every migration in the README's order, then every migration again. It then signs in as two accounts and checks that neither can see, change or point at the other's data. This caught a bug where the savings migration would have created no accounts (`EXECUTE` doesn't set `FOUND` in PL/pgSQL), and found that the README's order, not the file names, is the real order.
+- **Tested against real Postgres, in CI:** `tests/db/` replays the whole history on an in-memory Postgres (PGlite): `scripts/legacy/initial_tables.sql`, an example import, `scripts/legacy/secure_rls.sql`, every migration in the order `scripts/migrations/README.md` lists, then every migration again. It then signs in as two accounts and checks that neither can see, change or point at the other's data. This caught a bug where the savings migration would have created no accounts (`EXECUTE` doesn't set `FOUND` in PL/pgSQL), and found that the listed order, not the file names, is the real order.
 - **Trade-off:** No migration tool tracks what has run. For one database, maintained by one person, this is simpler than setting up a migration CLI.
+
+### New projects start fresh, no spreadsheet import
+- **Why:** The import script (`migrate_excel.py`, removed 2026-11-29) read one particular spreadsheet: its layout, its category names, its bank columns. Anyone else would have to rewrite it to fit theirs, which is more work than starting in the app, where a new account already gets starter categories and tags. So the README offers one setup, `scripts/schema.sql`.
+- **What stays:** `scripts/legacy/` keeps the first tables and `secure_rls.sql`, because that, plus the migrations, is how the production database was really built. The tests replay it and check `schema.sql` builds the same database. The old `monthly_savings` table stays in production as a backup of the imported savings history.
 
 ### Savings accounts are rows, not columns
 - **Why:** Savings started as one row per month with fixed columns copied from the spreadsheet (main checking, GXBank + rate, RYT + rate, EPF). That only fit one person's banks. Now each person has their own accounts (`savings_accounts`, liquid or locked) and one balance per account per month (`savings_balances`, with that month's interest rate).
@@ -104,7 +108,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 ### Weekly backups: pg_dump + age in GitHub Actions
 - **Why:** Supabase's free plan gives no backups to download, and the app's only copy was the live database. A scheduled GitHub Actions job (`.github/workflows/backup.yml`) runs `scripts/backup.sh` weekly: `pg_dump` of the public schema (tables, data, policies, functions) and of `auth.users`, so passwords survive a restore.
 - **Encrypted before upload:** The repository is public, and Actions artifacts of a public repository can be downloaded by anyone signed in to GitHub. Each backup is encrypted with [age](https://age-encryption.org) for one public key; the private key stays with the owner, off GitHub. Kept 90 days.
-- **Restore is tested, not assumed:** `tests/backup/roundtrip.sh` runs in CI on two real Postgres 17 containers: build the database from the README and migrations, back it up, restore into an empty one, re-run the migrations, and compare counts, totals, policies, functions, the sign-up trigger and the cron job. This is how the restore script learned that a new project already has the `public` schema and keeps `uuid-ossp` in `extensions`.
+- **Restore is tested, not assumed:** `tests/backup/roundtrip.sh` runs in CI on two real Postgres 17 containers: build the database from `scripts/legacy/` and the migrations, back it up, restore into an empty one, re-run the migrations, and compare counts, totals, policies, functions, the sign-up trigger and the cron job. This is how the restore script learned that a new project already has the `public` schema and keeps `uuid-ossp` in `extensions`.
 - **What's not in the backup:** the trigger on `auth.users` and the pg_cron schedule live outside `public`; re-running the migrations (safe by design) recreates them, which the round trip checks.
 - **Trade-off:** The database connection string is a GitHub secret with full access. It's only exposed to this workflow (schedule or manual start, never fork PRs), and resetting the database password revokes it.
 
@@ -169,8 +173,10 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 
 ## 5. Process & tooling
 
-### Branches: `chewshen` → `main`
-- Work happens on `chewshen` (or a `feat/<name>` branch) and goes into `main` by Pull Request; `main` is what Vercel deploys. See [`release-flow.md`](release-flow.md).
+### Branches: one short branch per change → `main`
+- Each change gets its own branch from `main`, named `<type>/<topic>` with the same types as the commit messages (`feat/telegram-logging`, `fix/numpad-alignment`, `docs/readme-cleanup`). It goes into `main` by Pull Request and is deleted after the merge; `main` is what Vercel deploys. See [`release-flow.md`](release-flow.md).
+- **Why not one long-lived working branch:** until v0.29.0 all work went through a branch called `chewshen`. Its PRs mixed unrelated changes, and after each merge it had to be merged back from `main`. A branch per change keeps each PR about one thing, easy to review and to revert, and always starts from the current `main`.
+- **Why no dates in branch names:** git already records when each commit and PR was made, and a name that says what the branch is for is what's useful in the PR list.
 - **Why no `dev`:** until v0.27.1 changes went `chewshen` → `dev` → `main`. With no staging server, `dev` was only a second PR of the same commits; CI on the PR and its Vercel preview URL already give the check before production.
 
 ### One commit per feature, Conventional Commits

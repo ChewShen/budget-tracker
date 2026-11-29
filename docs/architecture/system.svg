@@ -1,0 +1,76 @@
+<svg width="1120" height="620" viewBox="0 0 1120 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sys-title sys-desc">
+<title id="sys-title">Budget Tracker system</title>
+<desc id="sys-desc">The app reads and writes Supabase directly as the signed-in user under RLS; only the ingest and reminders routes on Vercel use the service role key, and pg_cron adds due bills inside Postgres.</desc>
+<defs><marker id="sys-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="sys-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="sys-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="sys-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<rect x="40" y="48" width="240" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="52" y="52" width="76" height="12" rx="2" fill="#f6f7f9"/><text x="90" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">YOUR DEVICES</text>
+<rect x="360" y="48" width="320" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="372" y="52" width="44" height="12" rx="2" fill="#f6f7f9"/><text x="394" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">VERCEL</text>
+<rect x="760" y="48" width="320" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="772" y="52" width="56" height="12" rx="2" fill="#f6f7f9"/><text x="800" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SUPABASE</text>
+<path d="M260,124 H798" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#sys-accent)"/>
+<path d="M196,152 V212 Q196,220 204,220 H418" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M420,316 H132 Q124,316 124,308 V154" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M260,404 H418" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M620,316 H798" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#sys-ink)"/>
+<path d="M620,404 H798" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#sys-ink)"/>
+<path d="M920,464 V434" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<rect x="490" y="104" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="530" y="113" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AS YOU · RLS</text>
+<rect x="276" y="200" width="72" height="12" rx="2" fill="#f6f7f9"/><text x="312" y="209" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOADS PAGES</text>
+<rect x="248" y="296" width="56" height="12" rx="2" fill="#f6f7f9"/><text x="276" y="305" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WEB PUSH</text>
+<rect x="300" y="384" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="340" y="393" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST + TOKEN</text>
+<rect x="670" y="296" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="710" y="305" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SERVICE ROLE</text>
+<rect x="670" y="384" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="710" y="393" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SERVICE ROLE</text>
+<rect x="928" y="442" width="68" height="12" rx="2" fill="#f6f7f9"/><text x="962" y="451" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADDS BILLS</text>
+<rect x="60" y="96" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="68" y="102" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="111" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PWA</text>
+<text x="160" y="126" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">App in your browser</text>
+<text x="160" y="141" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">phone PWA or desktop tab</text>
+<rect x="60" y="376" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="376" width="200" height="56" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<rect x="68" y="382" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="391" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IOS</text>
+<text x="160" y="406" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">iOS Shortcut</text>
+<text x="160" y="421" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Apple Pay tap or receipt</text>
+<rect x="420" y="192" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="192" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="198" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="207" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="520" y="222" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Next.js app</text>
+<text x="520" y="237" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pages · session cookie</text>
+<rect x="420" y="288" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="288" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="294" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="303" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="520" y="318" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Reminders</text>
+<text x="520" y="333" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/reminders · 20:00</text>
+<rect x="420" y="376" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="376" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="382" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="391" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="520" y="406" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Ingest</text>
+<text x="520" y="421" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/ingest</text>
+<rect x="800" y="96" width="240" height="336" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="96" width="240" height="336" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="808" y="102" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="818" y="111" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="920" y="241" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres</text>
+<text x="920" y="256" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Auth · PostgREST</text>
+<text x="920" y="269" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">RLS on all 18 tables</text>
+<text x="920" y="282" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">user_id = auth.uid()</text>
+<text x="920" y="295" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signup trigger seeds data</text>
+<rect x="800" y="464" width="240" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="464" width="240" height="56" rx="6" fill="rgba(21,23,28,0.05)" stroke="#4b5162" stroke-width="1"/>
+<rect x="808" y="470" width="28" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="822" y="479" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CRON</text>
+<text x="920" y="494" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">pg_cron</text>
+<text x="920" y="509" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">auto_log_bills() · 00:05</text>
+<line x1="40" y1="572" x2="1080" y2="572" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="589" x2="152" y2="589" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="160" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SIGNED IN AS YOU: RLS APPLIES</text>
+<line x1="352" y1="589" x2="380" y2="589" stroke="#15171c" stroke-width="1.8"/>
+<text x="388" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SERVICE ROLE KEY: SKIPS RLS</text>
+<line x1="568" y1="589" x2="596" y2="589" stroke="#4b5162" stroke-width="1.2"/>
+<text x="604" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">OTHER TRAFFIC</text>
+</svg>

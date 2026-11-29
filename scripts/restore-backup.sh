@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Restores a backup made by scripts/backup.sh into an EMPTY database: a new Supabase project
 # (Settings → Database → connection string), never the one you're using.
-# Afterwards, run every file in scripts/migrations/ again in the README's order (they're safe to
+# Afterwards, run every file in scripts/migrations/ again in the order scripts/migrations/README.md lists (they're safe to
 # re-run): that brings back what lives outside the public schema, i.e. the new-account trigger
 # and the nightly auto-add schedule.
 #

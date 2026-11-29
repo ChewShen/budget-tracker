@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Tracker Architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root { --paper:#f6f7f9; --ink:#15171c; --muted:#4b5162; --soft:#5c6272; --accent:#4a7a0c; --card:#ffffff; --rule:rgba(21,23,28,0.12); --code:rgba(21,23,28,0.05);
+  --sans:'Inter', system-ui, sans-serif; --serif:'Instrument Serif', Georgia, serif; --mono:'Geist Mono', ui-monospace, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper:#0b0c0f; --ink:#f3f4f6; --muted:#a3a8b3; --soft:#8b909c; --accent:#b6ff2e; --card:#14161b; --rule:rgba(243,244,246,0.12); --code:rgba(243,244,246,0.06); color-scheme: dark; }
+svg [fill="#15171c"]{fill:#f3f4f6}
+svg [stroke="#15171c"]{stroke:#f3f4f6}
+svg [fill="#2e5aa8"]{fill:#7aa7ef}
+svg [stroke="#2e5aa8"]{stroke:#7aa7ef}
+svg [fill="#4a7a0c"]{fill:#b6ff2e}
+svg [stroke="#4a7a0c"]{stroke:#b6ff2e}
+svg [fill="#4b5162"]{fill:#a3a8b3}
+svg [stroke="#4b5162"]{stroke:#a3a8b3}
+svg [fill="#5c6272"]{fill:#8b909c}
+svg [stroke="#5c6272"]{stroke:#8b909c}
+svg [fill="#f6f7f9"]{fill:#0b0c0f}
+svg [stroke="#f6f7f9"]{stroke:#0b0c0f}
+svg [fill="#ffffff"]{fill:#14161b}
+svg [stroke="#ffffff"]{stroke:#14161b}
+svg [fill="rgba(21,23,28,0.02)"]{fill:rgba(243,244,246,0.02)}
+svg [stroke="rgba(21,23,28,0.02)"]{stroke:rgba(243,244,246,0.02)}
+svg [fill="rgba(21,23,28,0.05)"]{fill:rgba(243,244,246,0.05)}
+svg [stroke="rgba(21,23,28,0.05)"]{stroke:rgba(243,244,246,0.05)}
+svg [fill="rgba(21,23,28,0.06)"]{fill:rgba(243,244,246,0.06)}
+svg [stroke="rgba(21,23,28,0.06)"]{stroke:rgba(243,244,246,0.06)}
+svg [fill="rgba(21,23,28,0.1)"]{fill:rgba(243,244,246,0.1)}
+svg [stroke="rgba(21,23,28,0.1)"]{stroke:rgba(243,244,246,0.1)}
+svg [fill="rgba(21,23,28,0.12)"]{fill:rgba(243,244,246,0.12)}
+svg [stroke="rgba(21,23,28,0.12)"]{stroke:rgba(243,244,246,0.12)}
+svg [fill="rgba(21,23,28,0.2)"]{fill:rgba(243,244,246,0.2)}
+svg [stroke="rgba(21,23,28,0.2)"]{stroke:rgba(243,244,246,0.2)}
+svg [fill="rgba(21,23,28,0.22)"]{fill:rgba(243,244,246,0.22)}
+svg [stroke="rgba(21,23,28,0.22)"]{stroke:rgba(243,244,246,0.22)}
+svg [fill="rgba(21,23,28,0.3)"]{fill:rgba(243,244,246,0.3)}
+svg [stroke="rgba(21,23,28,0.3)"]{stroke:rgba(243,244,246,0.3)}
+svg [fill="rgba(74,122,12,0.08)"]{fill:rgba(182,255,46,0.08)}
+svg [stroke="rgba(74,122,12,0.08)"]{stroke:rgba(182,255,46,0.08)}
+svg [fill="rgba(75,81,98,0.1)"]{fill:rgba(163,168,179,0.1)}
+svg [stroke="rgba(75,81,98,0.1)"]{stroke:rgba(163,168,179,0.1)}
+}
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+.frame { max-width: 1200px; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 64px; }
+.eyebrow { font-family: var(--mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 3vw + 1rem, 2.75rem); letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+h2 { font-family: var(--serif); font-weight: 400; font-size: 1.75rem; letter-spacing: -0.01em; line-height: 1.15; margin: 0; }
+header, section { display: grid; gap: 14px; min-width: 0; }
+p { margin: 0; max-width: 70ch; }
+.lede { font-size: 17px; color: var(--muted); }
+figure { margin: 8px 0 0; display: grid; gap: 12px; min-width: 0; }
+.diagram-container { width: 100%; overflow-x: auto; }
+.diagram-container svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 76ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+code { font-family: var(--mono); font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+.stack { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 4px 0 0; list-style: none; }
+.stack li { font-family: var(--mono); font-size: 12px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); background: var(--card); }
+.stack li b { color: var(--ink); font-weight: 600; }
+.cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; }
+@media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 1.25rem; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card p:not(.eyebrow) { font-size: 14px; color: var(--muted); }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink); }
+.dot.acc { background: var(--accent); }
+footer { font-family: var(--mono); font-size: 11px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
+@media print { .diagram-container { overflow-x: visible; } .diagram-container svg { min-width: 0 !important; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <p class="eyebrow">budget-tracker · v0.29.0 · architecture</p>
+  <h1>Budget Tracker Architecture</h1>
+  <p class="lede">A Next.js app on Vercel in front of one Supabase Postgres database. The browser talks to the database directly and Row-Level Security decides what it can see; only two server routes and the backup job hold keys that get past it.</p>
+  <ul class="stack" aria-label="Stack">
+    <li><b>Next.js 15</b> · React 19</li><li><b>Tailwind</b> · Recharts</li><li><b>Supabase</b> Postgres · Auth · pg_cron</li>
+    <li><b>Vercel</b> hosting · Cron</li><li><b>Web Push</b></li><li><b>GitHub Actions</b> CI · backup</li><li><b>Vitest</b> · PGlite</li>
+  </ul>
+</header>
+<section>
+  <h2>The system</h2>
+  <p>Pages come from Vercel, but your data doesn't pass through it. The app in your browser reads and writes Supabase itself, signed in as you, so Row-Level Security decides every row it sees. Vercel runs server code only for the two jobs that have no signed-in user.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1120 620" style="min-width:1120px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sys-title sys-desc">
+<title id="sys-title">Budget Tracker system</title>
+<desc id="sys-desc">The app reads and writes Supabase directly as the signed-in user under RLS; only the ingest and reminders routes on Vercel use the service role key, and pg_cron adds due bills inside Postgres.</desc>
+<defs><marker id="sys-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="sys-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="sys-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="sys-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<rect x="40" y="48" width="240" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="52" y="52" width="76" height="12" rx="2" fill="#f6f7f9"/><text x="90" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">YOUR DEVICES</text>
+<rect x="360" y="48" width="320" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="372" y="52" width="44" height="12" rx="2" fill="#f6f7f9"/><text x="394" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">VERCEL</text>
+<rect x="760" y="48" width="320" height="496" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="772" y="52" width="56" height="12" rx="2" fill="#f6f7f9"/><text x="800" y="61" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SUPABASE</text>
+<path d="M260,124 H798" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#sys-accent)"/>
+<path d="M196,152 V212 Q196,220 204,220 H418" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M420,316 H132 Q124,316 124,308 V154" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M260,404 H418" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<path d="M620,316 H798" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#sys-ink)"/>
+<path d="M620,404 H798" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#sys-ink)"/>
+<path d="M920,464 V434" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#sys-muted)"/>
+<rect x="490" y="104" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="530" y="113" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AS YOU · RLS</text>
+<rect x="276" y="200" width="72" height="12" rx="2" fill="#f6f7f9"/><text x="312" y="209" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOADS PAGES</text>
+<rect x="248" y="296" width="56" height="12" rx="2" fill="#f6f7f9"/><text x="276" y="305" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WEB PUSH</text>
+<rect x="300" y="384" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="340" y="393" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST + TOKEN</text>
+<rect x="670" y="296" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="710" y="305" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SERVICE ROLE</text>
+<rect x="670" y="384" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="710" y="393" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SERVICE ROLE</text>
+<rect x="928" y="442" width="68" height="12" rx="2" fill="#f6f7f9"/><text x="962" y="451" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADDS BILLS</text>
+<rect x="60" y="96" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="68" y="102" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="111" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PWA</text>
+<text x="160" y="126" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">App in your browser</text>
+<text x="160" y="141" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">phone PWA or desktop tab</text>
+<rect x="60" y="376" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="376" width="200" height="56" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<rect x="68" y="382" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="391" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IOS</text>
+<text x="160" y="406" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">iOS Shortcut</text>
+<text x="160" y="421" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Apple Pay tap or receipt</text>
+<rect x="420" y="192" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="192" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="198" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="207" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="520" y="222" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Next.js app</text>
+<text x="520" y="237" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pages · session cookie</text>
+<rect x="420" y="288" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="288" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="294" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="303" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="520" y="318" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Reminders</text>
+<text x="520" y="333" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/reminders · 20:00</text>
+<rect x="420" y="376" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="420" y="376" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="428" y="382" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="440" y="391" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="520" y="406" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Ingest</text>
+<text x="520" y="421" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/ingest</text>
+<rect x="800" y="96" width="240" height="336" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="96" width="240" height="336" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="808" y="102" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="818" y="111" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="920" y="241" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres</text>
+<text x="920" y="256" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Auth · PostgREST</text>
+<text x="920" y="269" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">RLS on all 18 tables</text>
+<text x="920" y="282" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">user_id = auth.uid()</text>
+<text x="920" y="295" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signup trigger seeds data</text>
+<rect x="800" y="464" width="240" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="464" width="240" height="56" rx="6" fill="rgba(21,23,28,0.05)" stroke="#4b5162" stroke-width="1"/>
+<rect x="808" y="470" width="28" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="822" y="479" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CRON</text>
+<text x="920" y="494" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">pg_cron</text>
+<text x="920" y="509" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">auto_log_bills() · 00:05</text>
+<line x1="40" y1="572" x2="1080" y2="572" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="589" x2="152" y2="589" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="160" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SIGNED IN AS YOU: RLS APPLIES</text>
+<line x1="352" y1="589" x2="380" y2="589" stroke="#15171c" stroke-width="1.8"/>
+<text x="388" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SERVICE ROLE KEY: SKIPS RLS</text>
+<line x1="568" y1="589" x2="596" y2="589" stroke="#4b5162" stroke-width="1.2"/>
+<text x="604" y="592" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">OTHER TRAFFIC</text>
+</svg></div>
+  <figcaption>The middleware on Vercel only refreshes the session cookie and sends signed-out visitors to <code>/login</code>; it isn't what keeps other people out, RLS is. <b>Try the demo</b> skips Supabase and runs on made-up data in memory.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Who can reach the data</h2>
+  <p>Three ways into the database, each with its own key. The app depends on keeping the second and third away from the browser.</p>
+  <div class="cards">
+    <div class="card"><p class="eyebrow">Browser</p><h3><span class="dot acc"></span>The app, as you</h3><p>Public anon key plus your session JWT. Every query goes through RLS: you see rows where <code>user_id = auth.uid()</code>, and a new row may only point at your own categories, tags, goals and accounts.</p></div>
+    <div class="card"><p class="eyebrow">Vercel only</p><h3><span class="dot ink"></span>Server routes</h3><p><code>SUPABASE_SERVICE_ROLE_KEY</code>. <code>/api/ingest</code> trusts a hashed personal token instead of a session; <code>/api/reminders</code> needs <code>CRON_SECRET</code> and reads every account.</p></div>
+    <div class="card"><p class="eyebrow">GitHub Secrets</p><h3><span class="dot ink"></span>Weekly backup</h3><p><code>SUPABASE_DB_URL</code>, never passed to forks. The dump is encrypted before it's uploaded.</p></div>
+  </div>
+</section>
+<section>
+  <h2>Data model</h2>
+  <p>Everything hangs off categories and tags. The RLS policies check both ends: the row is yours, and so is whatever it points at.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1120 612" style="min-width:1120px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="er-title er-desc">
+<title id="er-title">Budget Tracker data model</title>
+<desc id="er-desc">Categories and tags are the hub: transactions, budgets, merchant rules, recurring bills and inbox items all point at them, recurring bills can fund a goal, and every table belongs to one user.</desc>
+<defs><marker id="er-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="er-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="er-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="er-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<path d="M400,136 V240" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M240,80 H320" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M600,80 H520" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M640,136 V180 Q640,188 632,188 H468 Q460,188 460,196 V240" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M240,264 H272 Q280,264 280,256 V120 Q280,112 288,112 H320" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M240,296 H320" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M600,288 H520" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M800,288 H880" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M400,420 V336" fill="none" stroke="#4b5162" stroke-width="1"/>
+<path d="M320,476 H148 Q140,476 140,468 V352" fill="none" stroke="#4b5162" stroke-width="1"/>
+<text x="406" y="150" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">1</text>
+<text x="406" y="232" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="248" y="74" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="312" y="74" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">1</text>
+<text x="592" y="74" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">N</text>
+<text x="528" y="74" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">1</text>
+<text x="646" y="152" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="466" y="232" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">0..1</text>
+<text x="248" y="258" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="312" y="106" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">1</text>
+<text x="248" y="290" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="312" y="290" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">1</text>
+<text x="592" y="282" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">N</text>
+<text x="528" y="282" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">1</text>
+<text x="808" y="282" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="872" y="282" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">0..1</text>
+<text x="406" y="412" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">N</text>
+<text x="406" y="352" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">0..1</text>
+<text x="312" y="470" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">0..1</text>
+<text x="146" y="368" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">0..1</text>
+<rect x="40" y="40" width="200" height="84" rx="6" fill="#f6f7f9"/>
+<rect x="40" y="40" width="200" height="84" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="52" y="60" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">budgets</text>
+<line x1="40" y1="70" x2="240" y2="70" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="52" y="86" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="52" y="100" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ category_id</text>
+<text x="52" y="114" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">monthly_limit</text>
+<rect x="320" y="40" width="200" height="96" rx="6" fill="#f6f7f9"/>
+<rect x="320" y="40" width="200" height="96" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<text x="332" y="60" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">categories</text>
+<line x1="320" y1="70" x2="520" y2="70" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="332" y="86" fill="#4a7a0c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="332" y="100" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">name</text>
+<text x="332" y="114" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">color · icon</text>
+<text x="332" y="128" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">position</text>
+<rect x="600" y="40" width="200" height="96" rx="6" fill="#f6f7f9"/>
+<rect x="600" y="40" width="200" height="96" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="612" y="60" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">merchant_rules</text>
+<line x1="600" y1="70" x2="800" y2="70" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="612" y="86" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="612" y="100" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">pattern</text>
+<text x="612" y="114" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ category_id</text>
+<text x="612" y="128" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ tag_id</text>
+<rect x="40" y="240" width="200" height="112" rx="6" fill="#f6f7f9"/>
+<rect x="40" y="240" width="200" height="112" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="52" y="260" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">transactions</text>
+<line x1="40" y1="270" x2="240" y2="270" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="52" y="286" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="52" y="300" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">date · amount</text>
+<text x="52" y="314" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ category_id</text>
+<text x="52" y="328" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ tag_id</text>
+<text x="52" y="342" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">description</text>
+<rect x="320" y="240" width="200" height="96" rx="6" fill="#f6f7f9"/>
+<rect x="320" y="240" width="200" height="96" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<text x="332" y="260" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">tags</text>
+<line x1="320" y1="270" x2="520" y2="270" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="332" y="286" fill="#4a7a0c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="332" y="300" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ category_id</text>
+<text x="332" y="314" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">name</text>
+<text x="332" y="328" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">role (meals)</text>
+<rect x="600" y="240" width="200" height="112" rx="6" fill="#f6f7f9"/>
+<rect x="600" y="240" width="200" height="112" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="612" y="260" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">recurring_sentinel</text>
+<line x1="600" y1="270" x2="800" y2="270" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="612" y="286" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="612" y="300" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ tag_id</text>
+<text x="612" y="314" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">expected_amount</text>
+<text x="612" y="328" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">due_day · auto_log</text>
+<text x="612" y="342" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ goal_id</text>
+<rect x="880" y="240" width="200" height="96" rx="6" fill="#f6f7f9"/>
+<rect x="880" y="240" width="200" height="96" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="892" y="260" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">goals</text>
+<line x1="880" y1="270" x2="1080" y2="270" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="892" y="286" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="892" y="300" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">name</text>
+<text x="892" y="314" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">target_amount</text>
+<text x="892" y="328" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">status</text>
+<rect x="320" y="420" width="200" height="112" rx="6" fill="#f6f7f9"/>
+<rect x="320" y="420" width="200" height="112" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="332" y="440" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">inbox_items</text>
+<line x1="320" y1="450" x2="520" y2="450" stroke="#15171c" stroke-width="0.8" stroke-opacity="0.4"/>
+<text x="332" y="466" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace"># id</text>
+<text x="332" y="480" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">merchant · amount</text>
+<text x="332" y="494" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">status</text>
+<text x="332" y="508" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ suggested_tag_id</text>
+<text x="332" y="522" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ transaction_id</text>
+<text x="600" y="456" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">every table also has</text>
+<text x="600" y="470" fill="#15171c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">→ user_id  (auth.users)</text>
+<text x="600" y="484" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">RLS: user_id = auth.uid()</text>
+<line x1="40" y1="568" x2="1080" y2="568" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="588" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<circle cx="136" cy="585" r="0" fill="#15171c"/>
+<text x="160" y="588" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em"># PRIMARY KEY</text>
+<circle cx="276" cy="585" r="0" fill="#15171c"/>
+<text x="300" y="588" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">→ FOREIGN KEY</text>
+<circle cx="416" cy="585" r="0" fill="#15171c"/>
+<text x="440" y="588" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">1 · N · 0..1 = HOW MANY ON EACH END</text>
+</svg></div>
+  <figcaption>Not drawn: <code>goal_contributions</code> → goals, <code>savings_balances</code> → <code>savings_accounts</code>, and the tables that only point at their owner (<code>user_profiles</code>, <code>api_tokens</code>, <code>push_subscriptions</code>, <code>reminder_settings</code>, <code>reminder_log</code>, <code>job_runs</code>, the old <code>monthly_savings</code>). A trigger on <code>auth.users</code> gives each new account a profile, ten categories and five meal tags.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>Capturing a payment</h2>
+  <p>A Shortcut can't sign in, so it sends a personal token. The server swaps the token for its owner and files the payment in that person's Inbox. Nothing reaches your expenses until you accept it in the app, as yourself.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1120 588" style="min-width:1120px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq-title seq-desc">
+<title id="seq-title">Capturing a payment</title>
+<desc id="seq-desc">The Shortcut posts receipt text with a personal token; the ingest route finds the token's owner, parses the payment and files it in that person's Inbox; the expense is only created later, when the user accepts it in the app.</desc>
+<defs><marker id="seq-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="seq-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="seq-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="seq-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<line x1="160" y1="88" x2="160" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="440" y1="88" x2="440" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="720" y1="88" x2="720" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1000" y1="88" x2="1000" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="412" y="280" width="336" height="80" rx="4" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.22)" stroke-width="1"/>
+<rect x="412" y="280" width="40" height="16" rx="2" fill="#f6f7f9" stroke="rgba(21,23,28,0.22)" stroke-width="1"/>
+<text x="432" y="292" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+<text x="460" y="292" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[not the same receipt, not a repeat within 10 min]</text>
+<line x1="40" y1="420" x2="1080" y2="420" stroke="rgba(21,23,28,0.12)" stroke-width="1" stroke-dasharray="2,4"/>
+<rect x="534" y="414" width="92" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="423" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LATER · IN APP</text>
+<rect x="436" y="128" width="8" height="264" fill="rgba(21,23,28,0.06)" stroke="#4b5162" stroke-width="0.8"/>
+<path d="M160,136 H434" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="250" y="118" width="96" height="12" rx="2" fill="#f6f7f9"/><text x="298" y="127" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST TEXT+TOKEN</text>
+<path d="M444,176 H718" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#seq-ink)"/>
+<rect x="538" y="158" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="167" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP SHA256</text>
+<path d="M720,208 H446" fill="none" stroke="#4b5162" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#seq-muted)"/>
+<rect x="538" y="190" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="199" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OWNER USER_ID</text>
+<path d="M444,236 H484 Q492,236 492,244 V252 Q492,260 484,260 H446" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="500" y="242" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="542" y="251" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PARSE · RULES</text>
+<path d="M444,336 H718" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#seq-ink)"/>
+<rect x="540" y="318" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="327" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INSERT INBOX</text>
+<path d="M436,384 H162" fill="none" stroke="#4b5162" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#seq-muted)"/>
+<rect x="258" y="366" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="298" y="375" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RM 10 · SHOP</text>
+<path d="M1000,456 H722" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#seq-accent)"/>
+<rect x="814" y="438" width="92" height="12" rx="2" fill="#f6f7f9"/><text x="860" y="447" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INSERT EXPENSE</text>
+<path d="M1000,496 H722" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="818" y="478" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="860" y="487" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MARK ACCEPTED</text>
+<rect x="60" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="40" width="200" height="48" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<rect x="68" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IOS</text>
+<text x="160" y="73" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">iOS Shortcut</text>
+<rect x="340" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="340" y="40" width="200" height="48" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="348" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="360" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="440" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Ingest</text>
+<text x="440" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/ingest</text>
+<rect x="620" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="620" y="40" width="200" height="48" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="628" y="46" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="638" y="55" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="720" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres</text>
+<text x="720" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">api_tokens · inbox_items</text>
+<rect x="900" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="900" y="40" width="200" height="48" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="908" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="920" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="1000" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Inbox page</text>
+<text x="1000" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signed in as you</text>
+<line x1="40" y1="544" x2="1080" y2="544" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="561" x2="152" y2="561" stroke="#15171c" stroke-width="1.8"/>
+<text x="160" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SERVICE ROLE</text>
+<line x1="260" y1="561" x2="288" y2="561" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="296" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">AS YOU, UNDER RLS</text>
+<line x1="424" y1="561" x2="452" y2="561" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="460" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">REPLY</text>
+</svg></div>
+  <figcaption>Tokens are stored only as SHA-256 hashes, and an account can hold at most 500 waiting items. The reply is the line the Shortcut shows as its notification.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>What runs on its own</h2>
+  <p>Three schedules on three systems. Each run is recorded in <code>job_runs</code>, so Settings shows the last one and Overview warns you when a run fails or doesn't happen.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1120 368" style="min-width:1120px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="time-title time-desc">
+<title id="time-title">What runs on its own</title>
+<desc id="time-desc">Three scheduled jobs in Malaysia time: bills are added at 00:05 every night by pg_cron, the database is backed up every Sunday at 02:00 by GitHub Actions, and reminders are pushed at 20:00 every day by Vercel Cron.</desc>
+<defs><marker id="time-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="time-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="time-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="time-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<line x1="80" y1="180" x2="1040" y2="180" stroke="#4b5162" stroke-width="1"/>
+<line x1="80" y1="176" x2="80" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="80" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">00:00</text>
+<line x1="200" y1="176" x2="200" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="200" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">03:00</text>
+<line x1="320" y1="176" x2="320" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="320" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">06:00</text>
+<line x1="440" y1="176" x2="440" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="440" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">09:00</text>
+<line x1="560" y1="176" x2="560" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="560" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">12:00</text>
+<line x1="680" y1="176" x2="680" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="680" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">15:00</text>
+<line x1="800" y1="176" x2="800" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="800" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">18:00</text>
+<line x1="920" y1="176" x2="920" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="920" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">21:00</text>
+<line x1="1040" y1="176" x2="1040" y2="184" stroke="#4b5162" stroke-width="1"/>
+<text x="1040" y="200" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">24:00</text>
+<line x1="83.3333" y1="172" x2="83.3333" y2="132" stroke="rgba(21,23,28,0.3)" stroke-width="1"/>
+<circle cx="83.3333" cy="180" r="6" fill="#4a7a0c"/>
+<text x="79.3333" y="84" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="start">00:05  Bills auto-add</text>
+<text x="79.3333" y="99" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">pg_cron → auto_log_bills()</text>
+<text x="79.3333" y="112" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">inserts bills due today</text>
+<line x1="160" y1="208" x2="160" y2="244" stroke="rgba(21,23,28,0.3)" stroke-width="1"/>
+<circle cx="160" cy="180" r="4" fill="#15171c"/>
+<text x="156" y="262" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="start">Sun 02:00  Weekly backup</text>
+<text x="156" y="277" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">GitHub Actions · Sundays only</text>
+<text x="156" y="290" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">pg_dump → age → artifact 90d</text>
+<line x1="880" y1="172" x2="880" y2="132" stroke="rgba(21,23,28,0.3)" stroke-width="1"/>
+<circle cx="880" cy="180" r="4" fill="#15171c"/>
+<text x="880" y="84" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">20:00  Reminders</text>
+<text x="880" y="99" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Vercel Cron → /api/reminders</text>
+<text x="880" y="112" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Web Push + icon badge</text>
+<text x="1040" y="220" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">MALAYSIA TIME · UTC+8</text>
+<line x1="40" y1="324" x2="1080" y2="324" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="344" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<circle cx="136" cy="341" r="5" fill="#4a7a0c"/>
+<text x="160" y="344" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">WRITES YOUR EXPENSES</text>
+<circle cx="316" cy="341" r="4" fill="#15171c"/>
+<text x="340" y="344" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">OTHER JOB</text>
+</svg></div>
+  <figcaption>The bill run can safely repeat: an ongoing bill is skipped once anything with its tag is logged that month, an instalment plan only adds what's still short, and an advisory lock stops a manual run and the scheduled one from both inserting. The backup is encrypted with your age key before upload, because the repository is public.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>Two ways to build the database</h2>
+  <p>A new project runs one file. Production was built the original way, from the first tables through every migration in order; a test checks both match.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 960 624" style="min-width:960px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="setup-title setup-desc">
+<title id="setup-title">Two ways to build the database</title>
+<desc id="setup-desc">A new project runs schema.sql once. The production database was built the original way: the first tables, secure_rls.sql, then every migration. A test builds both and checks they end up identical.</desc>
+<defs><marker id="setup-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="setup-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="setup-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="setup-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<path d="M280,80 V110" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M380,160 H672 Q680,160 680,168 V238" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#setup-accent)"/>
+<rect x="510" y="140" width="32" height="12" rx="2" fill="#f6f7f9"/><text x="526" y="149" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<path d="M280,208 V238" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<rect x="288" y="214" width="148" height="12" rx="2" fill="#f6f7f9"/><text x="362" y="223" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NO · how production began</text>
+<path d="M280,296 V334" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M280,392 V430" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M280,488 V534" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M680,296 V552 Q680,560 672,560 H402" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<rect x="160" y="40" width="240" height="40" rx="20" fill="#f6f7f9"/>
+<rect x="160" y="40" width="240" height="40" rx="20" fill="rgba(21,23,28,0.05)" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="64" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Set up the database</text>
+<polygon points="280,112 380,160 280,208 180,160" fill="#f6f7f9"/>
+<polygon points="280,112 380,160 280,208 180,160" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="158" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">New, empty</text>
+<text x="280" y="172" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">project?</text>
+<rect x="580" y="240" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="580" y="240" width="200" height="56" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<text x="680" y="266" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Run schema.sql</text>
+<text x="680" y="281" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one run · refuses a set-up DB</text>
+<rect x="180" y="240" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="240" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="266" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">First tables</text>
+<text x="280" y="281" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">legacy/initial_tables.sql</text>
+<rect x="180" y="336" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="336" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="362" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Lock it down</text>
+<text x="280" y="377" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">legacy/secure_rls.sql</text>
+<rect x="180" y="432" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="432" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="458" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Every migration</text>
+<text x="280" y="473" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">scripts/migrations · in order</text>
+<rect x="160" y="536" width="240" height="48" rx="24" fill="#f6f7f9"/>
+<rect x="160" y="536" width="240" height="48" rx="24" fill="rgba(21,23,28,0.05)" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="558" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Same database</text>
+<text x="280" y="572" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">schema.test.ts compares</text>
+</svg></div>
+  <figcaption>Adding a migration means changing both paths: a new file in <code>scripts/migrations/</code>, listed in the README, and the same change in <code>schema.sql</code>. The test compares columns, constraints, policies, grants, triggers and the cron job, and fails until they match. It caught v0.29.0's missing <code>reminder_settings.inbox</code> column.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>Shipping a change</h2>
+  <p>One branch per change, one pull request into <code>main</code>. There's no staging server, so CI and the PR's Vercel preview are the checks before production.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1040 428" style="min-width:1040px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ship-title ship-desc">
+<title id="ship-title">Shipping a change</title>
+<desc id="ship-desc">A push to a change branch runs two CI jobs and a Vercel preview; once all pass, the pull request is merged into main, Vercel deploys production, any migration is run by hand, and the release is tagged.</desc>
+<defs><marker id="ship-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="ship-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="ship-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="ship-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<rect x="240" y="40" width="280" height="320" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="252" y="44" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="294" y="53" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ON EVERY PUSH</text>
+<rect x="760" y="40" width="240" height="320" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="772" y="44" width="72" height="12" rx="2" fill="#f6f7f9"/><text x="808" y="53" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">AFTER MERGE</text>
+<path d="M200,182 H212 Q220,182 220,174 V116 Q220,108 228,108 H278" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M200,196 H278" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M200,210 H212 Q220,210 220,218 V276 Q220,284 228,284 H278" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M480,108 H532 Q540,108 540,116 V174 Q540,182 548,182 H558" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M480,196 H558" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M480,284 H532 Q540,284 540,276 V218 Q540,210 548,210 H558" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<path d="M640,168 V116 Q640,108 648,108 H798" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#ship-accent)"/>
+<rect x="704" y="88" width="40" height="12" rx="2" fill="#f6f7f9"/><text x="724" y="97" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MERGE</text>
+<path d="M880,136 V166" fill="none" stroke="#4b5162" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#ship-muted)"/>
+<rect x="888" y="145" width="48" height="12" rx="2" fill="#f6f7f9"/><text x="912" y="154" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">IF ANY</text>
+<path d="M880,224 V254" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#ship-muted)"/>
+<rect x="888" y="233" width="52" height="12" rx="2" fill="#f6f7f9"/><text x="914" y="242" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RELEASE</text>
+<rect x="40" y="168" width="160" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="40" y="168" width="160" height="56" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<text x="120" y="194" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Push a branch</text>
+<text x="120" y="209" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">feat/&lt;topic&gt; · fix/…</text>
+<rect x="280" y="80" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="280" y="80" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="288" y="86" width="20" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="298" y="95" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CI</text>
+<text x="380" y="110" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">CI · checks</text>
+<text x="380" y="125" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">types · lint · tests · build</text>
+<rect x="280" y="168" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="280" y="168" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="288" y="174" width="20" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="298" y="183" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CI</text>
+<text x="380" y="198" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">CI · backup round trip</text>
+<text x="380" y="213" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dump → restore, Postgres 17</text>
+<rect x="280" y="256" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="280" y="256" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="288" y="262" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="300" y="271" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="380" y="286" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Vercel preview</text>
+<text x="380" y="301" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">same Supabase as prod</text>
+<rect x="560" y="168" width="160" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="560" y="168" width="160" height="56" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="568" y="174" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="578" y="183" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PR</text>
+<text x="640" y="198" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">PR into main</text>
+<text x="640" y="213" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ruleset: PR required</text>
+<rect x="800" y="80" width="160" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="80" width="160" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="808" y="86" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="820" y="95" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="880" y="110" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Production</text>
+<text x="880" y="125" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Vercel deploys main</text>
+<rect x="800" y="168" width="160" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="168" width="160" height="56" rx="6" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="880" y="194" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Run the migration</text>
+<text x="880" y="209" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SQL Editor, by hand</text>
+<rect x="800" y="256" width="160" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="800" y="256" width="160" height="56" rx="6" fill="rgba(21,23,28,0.05)" stroke="#4b5162" stroke-width="1"/>
+<text x="880" y="282" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Tag vX.Y.Z</text>
+<text x="880" y="297" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">annotated tag</text>
+<line x1="40" y1="384" x2="1000" y2="384" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="404" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="401" x2="152" y2="401" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="160" y="404" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">THE ONE WAY INTO MAIN</text>
+<line x1="308" y1="401" x2="336" y2="401" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="344" y="404" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">ONLY IF THE PR HAS A MIGRATION</text>
+</svg></div>
+  <figcaption>CI runs on every push and on PRs into <code>main</code>. Each change has its own branch, deleted after the merge. The <code>protect-main</code> ruleset blocks direct pushes, force-pushes and deleting the branch. A version bump can be folded into the next PR by tagging its release commit on the branch, as v0.29.0 was.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>Releasing a version</h2>
+  <p>A release is a normal change plus a version bump and a tag. The tag says which code a version is; it doesn't deploy anything, merging into <code>main</code> does.</p>
+  <figure>
+<div class="diagram-container"><svg viewBox="0 0 1120 412" style="min-width:1120px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rel-title rel-desc">
+<title id="rel-title">Releasing a version</title>
+<desc id="rel-desc">Develop, run the checks and bump the version on the change branch, open a pull request into main, merge it so Vercel deploys production, then smoke test. The tag goes on the merge commit, or on the release commit when several versions go out in one PR. If production is broken, Vercel rolls back to the previous deployment.</desc>
+<defs><marker id="rel-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="rel-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="rel-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="rel-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<rect x="36" y="56" width="520" height="272" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="48" y="60" width="120" height="12" rx="2" fill="#f6f7f9"/><text x="108" y="69" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ON THE CHANGE BRANCH</text>
+<rect x="740" y="56" width="168" height="272" rx="8" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/><rect x="752" y="60" width="52" height="12" rx="2" fill="#f6f7f9"/><text x="778" y="69" fill="#5c6272" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ON MAIN</text>
+<path d="M188,124 H226" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#rel-muted)"/>
+<path d="M364,124 H402" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#rel-muted)"/>
+<path d="M540,124 H578" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#rel-muted)"/>
+<path d="M716,124 H754" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#rel-accent)"/>
+<path d="M892,124 H930" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#rel-muted)"/>
+<path d="M472,152 V254" fill="none" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#rel-muted)"/>
+<rect x="480" y="196" width="48" height="12" rx="2" fill="#f6f7f9"/><text x="504" y="205" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FOLDED</text>
+<path d="M824,152 V254" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#rel-muted)"/>
+<rect x="832" y="196" width="48" height="12" rx="2" fill="#f6f7f9"/><text x="856" y="205" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NORMAL</text>
+<path d="M1000,152 V254" fill="none" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#rel-muted)"/>
+<rect x="1008" y="196" width="64" height="12" rx="2" fill="#f6f7f9"/><text x="1040" y="205" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">IF BROKEN</text>
+<rect x="52" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="52" y="96" width="136" height="56" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<text x="120" y="122" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Develop</text>
+<text x="120" y="137" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">npm run dev</text>
+<rect x="228" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="228" y="96" width="136" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="296" y="115" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Run the checks</text>
+<text x="296" y="130" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">type-check · lint</text>
+<text x="296" y="143" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">test · build</text>
+<rect x="404" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="404" y="96" width="136" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="472" y="115" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Bump version</text>
+<text x="472" y="130" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">package.json</text>
+<text x="472" y="143" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">changelog.md</text>
+<rect x="580" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="580" y="96" width="136" height="56" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="588" y="102" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="598" y="111" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PR</text>
+<text x="648" y="126" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">PR into main</text>
+<text x="648" y="141" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CI + Vercel preview</text>
+<rect x="756" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="756" y="96" width="136" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="764" y="102" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="776" y="111" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="824" y="126" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Production</text>
+<text x="824" y="141" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Vercel deploys main</text>
+<rect x="932" y="96" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="932" y="96" width="136" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="1000" y="122" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Smoke test</text>
+<text x="1000" y="137" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">desktop · phone PWA</text>
+<rect x="404" y="256" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="404" y="256" width="136" height="56" rx="6" fill="rgba(21,23,28,0.05)" stroke="#4b5162" stroke-width="1"/>
+<text x="472" y="282" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Tag release commit</text>
+<text x="472" y="297" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">git tag -a vX.Y.Z</text>
+<rect x="756" y="256" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="756" y="256" width="136" height="56" rx="6" fill="rgba(21,23,28,0.05)" stroke="#4b5162" stroke-width="1"/>
+<text x="824" y="282" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Tag merge commit</text>
+<text x="824" y="297" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">git tag -a vX.Y.Z</text>
+<rect x="932" y="256" width="136" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="932" y="256" width="136" height="56" rx="6" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="1000" y="282" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Instant rollback</text>
+<text x="1000" y="297" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Vercel deployments</text>
+<line x1="40" y1="364" x2="1080" y2="364" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="384" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="381" x2="152" y2="381" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="160" y="384" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">MERGE: THE ONE WAY INTO MAIN</text>
+<line x1="348" y1="381" x2="376" y2="381" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="384" y="384" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">ONLY SOMETIMES</text>
+</svg></div>
+  <figcaption>Steps are in <code>docs/version-bump.md</code>: bump with <code>npm version --no-git-tag-version</code>, add the changelog section, commit as <code>chore(release): bump version to vX.Y.Z</code>. Tag the merge commit on <code>main</code>, or, to fold several versions into one PR, tag each release commit on the change branch before merging. If the smoke test fails, roll back in Vercel first, then fix forward.</figcaption>
+  </figure>
+</section>
+<footer>Drawn from the code, migrations and workflows at v0.29.0 · regenerate with <code>python docs/architecture/generate.py</code></footer>
+</div>
+</body>
+</html>

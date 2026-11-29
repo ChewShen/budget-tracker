@@ -2,15 +2,14 @@
 -- Fresh install: the whole database in one file
 -- ========================================================
 -- For a NEW, empty Supabase project. Paste this whole file into the SQL Editor and click Run.
--- It builds the same database as README steps 1-4 (initial tables, secure_rls.sql and every
+-- It builds the same database as the original setup (scripts/legacy/, then every
 -- migration), already locked down: every table has owner-only Row-Level Security from the start.
 --
 -- Before running: Dashboard -> Database -> Extensions -> enable pg_cron (the nightly bill auto-add).
 -- After running: add your account in Authentication -> Users (it gets a profile and a starter set of
 -- categories and tags automatically), and turn off "Allow new users to sign up".
 --
--- Already have a database from the steps in the README? Don't run this; run new files in
--- scripts/migrations/ instead. Importing a spreadsheet? Follow the README's step-by-step setup.
+-- Already have a database? Don't run this; run new files in scripts/migrations/ instead.
 --
 -- Keep in sync: tests/db/schema.test.ts fails if this differs from the migrations' result.
 -- ========================================================

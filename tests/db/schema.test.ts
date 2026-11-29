@@ -3,7 +3,8 @@ import type { PGlite } from "@electric-sql/pglite";
 import { SCHEMA_SQL, addUser, asUser, buildDatabase, buildFreshDatabase, rolledBack, run, schemaSnapshot } from "./harness";
 
 // scripts/schema.sql is the one-file setup for new installs. It must build exactly the database
-// the README's step-by-step setup (initial tables → secure_rls.sql → every migration) ends with,
+// the original database was built into (scripts/legacy/initial_tables.sql → scripts/legacy/secure_rls.sql →
+// every migration) ends with,
 // and work on an empty project: new accounts get their starter data and see only their own.
 
 let migrated: PGlite;

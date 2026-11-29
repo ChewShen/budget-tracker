@@ -67,7 +67,7 @@ npm run build
 ```
 
 ### Step 3: Bump the Version (no tag yet)
-Bump on the working branch (e.g. `chewshen`). `--no-git-tag-version` updates `package.json` and `package-lock.json` only; tagging happens in Step 6.
+Bump on the change's branch, or on a `chore/release-vX.Y.Z` branch of its own. `--no-git-tag-version` updates `package.json` and `package-lock.json` only; tagging happens in Step 6.
 
 ```bash
 npm version patch --no-git-tag-version   # bug fix        (0.6.0 -> 0.6.1)
@@ -95,7 +95,7 @@ Tags are annotated and point at the released code. Pick one:
   git tag -a vX.Y.Z -m "vX.Y.Z: <summary>"
   git push origin vX.Y.Z
   ```
-* **Folded release** (several versions go out in one PR later): tag the `chore(release)` commit on the working branch now. It becomes part of `main` when the PR is merged.
+* **Folded release** (several versions go out in one PR later): tag the `chore(release)` commit on the change branch now. It becomes part of `main` when the PR is merged.
   ```bash
   git tag -a vX.Y.Z <release-commit-sha> -m "vX.Y.Z: <summary>"
   git push origin vX.Y.Z

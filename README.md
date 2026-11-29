@@ -125,173 +125,78 @@ Why these tools and the main design choices: [`docs/decisions.md`](docs/decision
 
 ## 🏗️ Architecture Overview
 
+![System diagram: the app reads and writes Supabase directly as the signed-in user under RLS; only the ingest and reminders routes on Vercel use the service role key, and pg_cron adds due bills inside Postgres](docs/architecture/system.svg)
+
+The browser talks to Supabase directly, signed in as you, so Row-Level Security decides every row it can see. Vercel serves the pages and runs only the two server routes that have no signed-in user: `/api/ingest` (payments from the iOS Shortcut) and `/api/reminders` (the 8pm push). Those two, and the weekly backup, are the only things holding keys that get past RLS.
+
+More diagrams, drawn from the code at v0.29.0:
+
+| Diagram | Shows |
+| :--- | :--- |
+| [Data model](docs/architecture/data-model.svg) | The core tables and how they reference each other |
+| [Capturing a payment](docs/architecture/payment-capture.svg) | Shortcut → `/api/ingest` → Inbox → your confirmation |
+| [Scheduled jobs](docs/architecture/scheduled-jobs.svg) | 00:05 bill auto-add, Sunday 02:00 backup, 20:00 reminders |
+| [Database setup](docs/architecture/database-setup.svg) | `schema.sql` versus the migration path |
+| [Shipping a change](docs/architecture/shipping.svg) | Push → CI and preview → PR into `main` → production → tag |
+| [Releasing a version](docs/architecture/release-flow.svg) | Checks → version bump → PR → production → tag → smoke test, with rollback |
+
+All of them with explanations, in light and dark: open [`docs/architecture/index.html`](docs/architecture/index.html) in a browser. To change them, edit [`docs/architecture/generate.py`](docs/architecture/generate.py) and run `python docs/architecture/generate.py`.
+
+---
+
+## 📂 Project Structure
+
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                       CLIENT TIER                           │
-│  📱 Mobile PWA (Add to Home Screen)  |  💻 Desktop Browser  │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ HTTPS / JSON
-┌──────────────────────────────▼──────────────────────────────┐
-│                  APPLICATION TIER (VERCEL)                  │
-│  • Next.js App Router (No cold starts, 0 server cost)       │
-│  • Salary, Interest & Daily Burn Rate Math Engines         │
-│  • Optimistic UI Updates (< 1ms)                            │
-│  • Vercel Cron: daily reminders via Web Push (8pm MYT)      │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ Authenticated REST API
-┌──────────────────────────────▼──────────────────────────────┐
-│                  DATABASE TIER (SUPABASE)                   │
-│  • PostgreSQL 16 Relational Engine                          │
-│  • Row-Level Security (RLS): each account sees only its own │
-│  • Trigger: new accounts get default categories and tags    │
-│  • pg_cron: daily auto-add of due monthly bills             │
-└─────────────────────────────────────────────────────────────┘
+budget-tracker/
+├── src/
+│   ├── app/                    # Next.js App Router: one folder per page
+│   │   ├── page.tsx            # Overview (the home screen)
+│   │   ├── transactions/  inbox/  goals/  savings/  login/
+│   │   ├── settings/           # Account, bills, budgets, categories, reminders, …
+│   │   └── api/
+│   │       ├── ingest/         # POST from the iOS Shortcut → Inbox (service role)
+│   │       └── reminders/      # Vercel Cron, 8pm MYT → Web Push (service role)
+│   ├── components/             # UI pieces: charts, sheets, forms, navigation
+│   ├── lib/                    # Logic with no UI: formulas, bills, budgets, ingest, …
+│   │   └── supabase/           # Browser client and config
+│   └── middleware.ts           # Refreshes the session; signed-out → /login
+├── public/
+│   ├── sw.js                   # Service worker: push notifications, icon badge
+│   ├── manifest.json           # PWA install settings
+│   └── help/                   # Screenshots used by the in-app help
+├── scripts/
+│   ├── schema.sql              # One-file setup for a new Supabase project
+│   ├── migrations/             # Every schema change, and the order to run them
+│   ├── legacy/                 # How the first database was built (the tests replay it)
+│   └── backup.sh  restore-backup.sh
+├── tests/
+│   ├── db/                     # Schema, RLS and migrations replayed on PGlite
+│   ├── backup/                 # Backup → restore round trip (CI)
+│   └── *.test.ts               # Formulas, receipt reading, ingest, inbox, job health
+├── docs/
+│   ├── architecture/           # Diagrams (SVG + index.html) and their generator
+│   ├── changelog.md  decisions.md  release-flow.md  version-bump.md
+│   ├── roadmap.md  user-guide.md
+│   └── screenshots/
+├── .github/workflows/          # ci.yml (every push and PR), backup.yml (weekly)
+└── vercel.json                 # Cron schedule for /api/reminders
 ```
 
 ---
 
 ## 🗄️ Database Schema & Setup
 
-### Quick setup (new Supabase project)
-Starting fresh, with no spreadsheet to import? One file does it all:
+### New Supabase project
+One file sets up the whole database:
 1. Supabase Dashboard → **Database → Extensions** → enable **pg_cron** (for the nightly bill auto-add).
 2. Paste [`scripts/schema.sql`](scripts/schema.sql) into the **SQL Editor** and click **Run**. It creates every table already locked down with owner-only Row-Level Security, the new-account setup and the nightly job. The last result should show `rls = true` for every table.
 3. **Authentication → Users → Add user → Create new user** with your email and a strong password (tick **Auto Confirm User**). Your account gets a profile and a starter set of categories and tags.
 4. **Authentication → Sign In / Providers → Email** → turn off **Allow new users to sign up**.
 
-That's it; skip steps 1-4 below. `schema.sql` refuses to run on a database that's already set up; existing databases run only the new files in [Migrations](#4-migrations). CI checks that `schema.sql` builds exactly the same database as steps 1-4.
+Then sign in and make the categories and tags your own in **Settings**, or try the app first with **Try the demo** (sample data, nothing saved). `schema.sql` refuses to run on a database that's already set up.
 
-**Importing a spreadsheet, or already set up the old way?** Follow the steps below.
-
-### 1. Initial Tables Setup
-Execute the following SQL in your **Supabase SQL Editor**:
-
-```sql
--- 1. Enable UUID Extension
-create extension if not exists "uuid-ossp";
-
--- 2. User Profiles & Salary Defaults
-create table public.user_profiles (
-  id uuid references auth.users on delete cascade primary key,
-  email text,
-  default_gross_salary numeric(10, 2) default 3500.00,
-  epf_rate numeric(5, 4) default 0.1100,
-  socso_rate numeric(10, 2) default 17.25,
-  eis_rate numeric(10, 2) default 6.90,
-  created_at timestamptz default now()
-);
-
--- 3. Categories Taxonomy
-create table public.categories (
-  id uuid primary key default uuid_generate_v4(),
-  name text not null unique,
-  color text default '#3b82f6',
-  icon text -- lucide icon key chosen in Settings; NULL = default by name
-);
-
--- 4. Tags Taxonomy (Linked to Categories)
-create table public.tags (
-  id uuid primary key default uuid_generate_v4(),
-  category_id uuid references public.categories(id) on delete cascade not null,
-  name text not null,
-  unique(category_id, name)
-);
-
--- 5. Transactions Ledger
-create table public.transactions (
-  id uuid primary key default uuid_generate_v4(),
-  user_id uuid references auth.users on delete cascade,
-  date date not null default current_date,
-  category_id uuid references public.categories(id) not null,
-  tag_id uuid references public.tags(id) not null,
-  amount numeric(10, 2) not null check (amount > 0),
-  description text,
-  is_one_off boolean not null default false,
-  created_at timestamptz default now()
-);
-
-create index idx_transactions_user_date on public.transactions(user_id, date);
-
--- 6. Monthly Savings Snapshots
-create table public.monthly_savings (
-  id uuid primary key default uuid_generate_v4(),
-  user_id uuid references auth.users on delete cascade,
-  month date not null, -- Stored as YYYY-MM-01
-  main_checking numeric(12, 2) default 0.00,
-  gx_bank numeric(12, 2) default 0.00,
-  gx_rate numeric(5, 4) default 0.0355,
-  ryt_bank numeric(12, 2) default 0.00,
-  ryt_rate numeric(5, 4) default 0.0000,
-  epf_locked numeric(12, 2) default 0.00,
-  unique(user_id, month)
-);
-
--- 7. Recurring Bills Sentinel Configuration
-create table public.recurring_sentinel (
-  id uuid primary key default uuid_generate_v4(),
-  user_id uuid references auth.users on delete cascade,
-  tag_id uuid references public.tags(id) not null,
-  is_active boolean default true
-);
-
--- 8. Row-Level Security (RLS) Policies
-alter table public.user_profiles enable row level security;
-alter table public.categories enable row level security;
-alter table public.tags enable row level security;
-alter table public.transactions enable row level security;
-alter table public.monthly_savings enable row level security;
-
-create policy "Allow public read categories" on public.categories for select using (true);
-create policy "Allow public read tags" on public.tags for select using (true);
-create policy "Allow all transactions access" on public.transactions for all using (true) with check (true);
-create policy "Allow all savings access" on public.monthly_savings for all using (true) with check (true);
-```
-
-### 2. Import Your Spreadsheet (optional)
-To bring in history from an Excel budget sheet (same layout as `Monthly Budget.xlsm`):
-1. Generate a seed script from your file:
-   ```bash
-   python3 scripts/migrate_excel.py "path/to/Monthly Budget.xlsm"
-   ```
-   This writes `scripts/seed_data.sql` (categories, tags, transactions and savings snapshots). The savings go into the old `monthly_savings` table; `2026-09-30_savings_accounts.sql` (below) turns them into accounts.
-2. Paste it into the Supabase SQL Editor and click **Run**.
-
-Your spreadsheet and the generated `seed_data.sql` contain real financial data, so both are **gitignored**; keep them out of the repository.
-
-Without a spreadsheet, the app still works: add categories and tags in **Settings**, or try it first with **Try the demo** (sample data, nothing saved).
-
-### 3. Lock the Database to Your Account
-The seed script opens the tables so data can be loaded. Close them afterwards:
-1. Supabase Dashboard → **Authentication → Users → Add user → Create new user** with your email and a strong password (tick **Auto Confirm User**).
-2. **Authentication → Sign In / Providers → Email** → turn off **Allow new users to sign up**.
-3. Set your email in [`scripts/secure_rls.sql`](scripts/secure_rls.sql) and run it in the SQL Editor.
-
-This assigns all data to your user and replaces every policy with owner-only RLS. Then run the migrations below; `2026-09-30_multi_user.sql` makes categories and tags per account too. The app then requires sign-in (`/login`). **Do not re-run `seed_data.sql` afterwards**; it re-opens the tables.
-
-### 4. Migrations
-One-off SQL changes for existing databases live in [`scripts/migrations/`](scripts/migrations/). Run each new file once in the SQL Editor, in the order listed here (files from the same day depend on each other). The tests replay this list in this order, and fail if a file in the folder is missing from it:
-- `2026-09-28_manage_categories_tags.sql`: adds `categories.icon` and lets the owner add, rename and delete categories and tags.
-- `2026-09-28_monthly_bills.sql`: adds expected amount and due day to `recurring_sentinel`, one row per bill, and carries over the 8 bills the app used to hard-code.
-- `2026-09-28_auto_bills.sql`: per-bill "Add automatically" switch and a daily `pg_cron` job (00:05 Malaysia time) that adds due auto bills. Needs the `pg_cron` extension (Dashboard → Database → Extensions).
-- `2026-09-28_emergency_goal.sql`: adds `user_profiles.emergency_months` (emergency fund goal on the Savings page, default 6).
-- `2026-09-29_goals.sql`: `goals` (targets with optional trade-in and discounts) and `goal_contributions` (money set aside) tables, owner-only RLS. Re-runnable: running it again adds anything new.
-- `2026-09-29_budgets.sql`: `budgets` table (monthly limit per category), owner-only RLS.
-- `2026-09-29_reminders.sql`: `push_subscriptions` (devices), `reminder_settings` (which reminders) and `reminder_log` (what was already sent) for phone notifications. See [Reminders](#5-reminders-optional).
-- `2026-09-30_multi_user.sql`: each account gets its own categories and tags (existing ones stay yours), category names are unique per account, expenses/bills/budgets can only use your own categories and tags, and new accounts start with a profile and a default set of categories and tags. See [Adding a friend](#adding-a-friend). After this, `secure_rls.sql` refuses to run (it would re-open categories and tags).
-- `2026-09-30_roles.sql`: marks each account's food category and meal tags (breakfast, lunch, tea time, dinner, late night) so the Food & dining card and the time-of-day tag in Add expense keep working after renames; new accounts also get a Supper tag. Starred in Settings → Categories & tags.
-- `2026-09-30_savings_accounts.sql`: savings become per-person accounts (`savings_accounts`) with a month-end balance each (`savings_balances`) instead of the fixed Main checking / GXBank / RYT / EPF columns. Your history is copied over (same account names, net worth per month unchanged; the last query shows before/after); `monthly_savings` is kept as a backup.
-- `2026-10-01_instalments.sql`: instalment plans on monthly bills (number of payments, first payment month, linked goal, price and down payment), owner checks for the linked goal, and the daily auto-add job skipping plans outside their months.
-- `2026-10-03_inbox.sql`: `api_tokens` (hashed personal tokens), `inbox_items` (captured expenses to confirm) and `merchant_rules` (merchant → tag), owner-only, for Settings → Automation and the Inbox. The endpoint `/api/ingest` needs `SUPABASE_SERVICE_ROLE_KEY` (same as reminders).
-- `2026-10-03_inbox_reference.sql`: a `reference` on Inbox items (a receipt's reference numbers), so the same receipt sent twice is only added once.
-- `2026-10-04_job_runs.sql`: `job_runs`, a log of background jobs (nightly reminders, the nightly bill auto-add, weekly backups, Shortcut errors) shown in Settings → Account, with a warning on Overview when one fails or stops running. The auto-add job now logs each run. Its last query runs the auto-add once (adding any bill due today, as tonight's run would).
-- `2026-10-04_goal_contributions_owner.sql`: money set aside for a goal must be for one of your own goals (the same check every other reference has). Its last query should show 0.
-- `2026-10-04_merchant_rule_categories.sql`: merchant rules remember a category, with the tag optional ("TEALIVE → Food", the meal still by payment time), for Settings → Automation → Shops it remembers. Existing rules keep their tag and get its category.
-- `2026-10-08_instalments_by_amount.sql`: instalment plans count payments by amount (paying early, two months at once or the rest at once all count); the nightly auto-add only adds what's still short for the month. Its last query shows each plan's total and paid.
-- `2026-10-08_instalments_category.sql`: an "Instalments" category (renamable, not deletable) for plans bought from Goals; existing ones move there with their past payments. Plans made in Settings → Monthly bills stay where they are. Its last query lists each plan and its category.
-- `2026-10-08_category_order.sql`: your own order for categories (Settings → Categories & tags → Reorder); existing ones start in alphabetical order.
-- `2026-11-02_inbox_reminder.sql`: an evening reminder when payments are waiting in the Inbox (on by default; Settings → Reminders).
-
-**Adding a migration?** Make the same change in [`scripts/schema.sql`](scripts/schema.sql) and list the file above. `tests/db/schema.test.ts` fails until a fresh install and a migrated database match.
+### Already set up?
+Changes to the database ship as files in [`scripts/migrations/`](scripts/migrations/). Run each new one once in the SQL Editor, in the order [its README](scripts/migrations/README.md) lists them.
 
 ### Adding a friend
 Sign-up stays off, so strangers can't create accounts. To give someone their own account:
@@ -388,7 +293,7 @@ Supabase's free plan has no backups you can download, so a weekly GitHub Actions
 **Restore** (into a **new, empty** Supabase project; the script refuses a database that already has the app's tables):
 1. Create the project, enable **pg_cron** (Database → Extensions), and install `psql` (`brew install libpq`, then `brew link --force libpq`).
 2. `DB_URL='<new project's session pooler string>' scripts/restore-backup.sh budget-backup-YYYY-MM-DD.tar.gz.age ~/budget-backup-key.txt`
-3. Run every file in [Migrations](#4-migrations) again, in order (they're safe to re-run). This brings back the new-account trigger and the nightly auto-add schedule, which live outside the backed-up schema.
+3. Run every file in [`scripts/migrations/`](scripts/migrations/README.md) again, in the order listed there (they're safe to re-run). This brings back the new-account trigger and the nightly auto-add schedule, which live outside the backed-up schema.
 4. Point Vercel at the new project (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), turn off sign-ups in its Auth settings, and redeploy. Passwords are kept, so everyone signs in as before.
 
 GitHub pauses scheduled workflows in public repositories after 60 days without a commit. If that happens, Overview warns that the backup is late; re-enable it under Actions → Backup.

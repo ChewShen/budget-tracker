@@ -1,0 +1,42 @@
+<svg width="960" height="624" viewBox="0 0 960 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="setup-title setup-desc">
+<title id="setup-title">Two ways to build the database</title>
+<desc id="setup-desc">A new project runs schema.sql once. The production database was built the original way: the first tables, secure_rls.sql, then every migration. A test builds both and checks they end up identical.</desc>
+<defs><marker id="setup-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="setup-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="setup-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="setup-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<path d="M280,80 V110" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M380,160 H672 Q680,160 680,168 V238" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#setup-accent)"/>
+<rect x="510" y="140" width="32" height="12" rx="2" fill="#f6f7f9"/><text x="526" y="149" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<path d="M280,208 V238" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<rect x="288" y="214" width="148" height="12" rx="2" fill="#f6f7f9"/><text x="362" y="223" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NO · how production began</text>
+<path d="M280,296 V334" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M280,392 V430" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M280,488 V534" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<path d="M680,296 V552 Q680,560 672,560 H402" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#setup-muted)"/>
+<rect x="160" y="40" width="240" height="40" rx="20" fill="#f6f7f9"/>
+<rect x="160" y="40" width="240" height="40" rx="20" fill="rgba(21,23,28,0.05)" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="64" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Set up the database</text>
+<polygon points="280,112 380,160 280,208 180,160" fill="#f6f7f9"/>
+<polygon points="280,112 380,160 280,208 180,160" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="158" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">New, empty</text>
+<text x="280" y="172" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">project?</text>
+<rect x="580" y="240" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="580" y="240" width="200" height="56" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<text x="680" y="266" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Run schema.sql</text>
+<text x="680" y="281" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one run · refuses a set-up DB</text>
+<rect x="180" y="240" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="240" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="266" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">First tables</text>
+<text x="280" y="281" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">legacy/initial_tables.sql</text>
+<rect x="180" y="336" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="336" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="362" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Lock it down</text>
+<text x="280" y="377" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">legacy/secure_rls.sql</text>
+<rect x="180" y="432" width="200" height="56" rx="6" fill="#f6f7f9"/>
+<rect x="180" y="432" width="200" height="56" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="458" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Every migration</text>
+<text x="280" y="473" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">scripts/migrations · in order</text>
+<rect x="160" y="536" width="240" height="48" rx="24" fill="#f6f7f9"/>
+<rect x="160" y="536" width="240" height="48" rx="24" fill="rgba(21,23,28,0.05)" stroke="#15171c" stroke-width="1"/>
+<text x="280" y="558" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Same database</text>
+<text x="280" y="572" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">schema.test.ts compares</text>
+</svg>
