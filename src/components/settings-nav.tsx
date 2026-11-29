@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronRight, CircleHelp, Gauge, Landmark, Zap, Receipt, SlidersHorizontal, Tags, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, ChevronRight, CircleHelp, FileText, Gauge, Landmark, Zap, Receipt, SlidersHorizontal, Tags, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useBudget } from "@/lib/budget-context";
 
@@ -26,6 +26,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { href: "/settings/general", label: "Preferences", icon: SlidersHorizontal, group: "Tracking" },
   { href: "/settings/reminders", label: "Reminders", icon: Bell, group: "Alerts & automation" },
   { href: "/settings/automation", label: "Automation", icon: Zap, group: "Alerts & automation" },
+  { href: "/settings/import", label: "Read a statement", icon: FileText, group: "Alerts & automation" },
   { href: "/settings/account", label: "Account", icon: UserRound, group: "Account" },
   { href: "/settings/help", label: "Help", icon: CircleHelp, group: "Account" },
 ];
@@ -53,6 +54,7 @@ function useSummaries(email: string | null): Record<string, string> {
       ? `${plural(bills.length, "bill")}${autoBills ? ` · ${autoBills} automatic` : ""}`
       : "None yet",
     "/settings/automation": mode === "cloud" ? "Shortcuts, TnG, Apple Pay → Inbox" : "Needs an account",
+    "/settings/import": "TnG statements, more banks soon",
     "/settings/reminders": mode === "cloud" ? "Bills, vouchers, budgets" : "Needs an account",
     "/settings/categories": `${plural(categories.length, "category", "categories")} · ${plural(tags.length, "tag")}`,
     "/settings/help": "How things work, step by step",

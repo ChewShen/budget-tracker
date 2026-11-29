@@ -36,6 +36,7 @@ const OWNED_TABLES: [string, string][] = [
   ["api_tokens", "user_id"],
   ["inbox_items", "user_id"],
   ["merchant_rules", "user_id"],
+  ["statement_lines", "user_id"],
 ];
 
 beforeAll(async () => {
@@ -56,6 +57,11 @@ beforeAll(async () => {
   await db.query("INSERT INTO api_tokens (user_id, name, token_hash, token_prefix) VALUES ($1, 'Phone', 'hash', 'bt_abcdefg')", [owner]);
   await db.query("INSERT INTO inbox_items (user_id, amount, merchant, suggested_tag_id) VALUES ($1, 9.90, 'Test Cafe', $2)", [owner, lunch]);
   await db.query("INSERT INTO merchant_rules (user_id, pattern, category_id, tag_id) VALUES ($1, 'TEST', $2, $3)", [owner, food, lunch]);
+  await db.query(
+    `INSERT INTO statement_lines (user_id, account, fingerprint, posted_on, amount, direction, description, status)
+     VALUES ($1, 'tng', 'tng|2026-11-03|1250|KEDAI CONTOH|', '2026-11-03', 12.50, 'out', 'Kedai Contoh', 'set_aside')`,
+    [owner]
+  );
 }, 60_000);
 
 describe("migrations", () => {
@@ -238,12 +244,14 @@ describe("privacy between accounts", () => {
   });
 
   describe("can't point at another account's categories, tags, goals or accounts", () => {
-    type Ids = { category: string; tag: string; goal: string; account: string };
+    type Ids = { category: string; tag: string; goal: string; account: string; expense: string; inbox: string };
     const ownerIds = async (): Promise<Ids> => ({
       category: await idOf(db, "SELECT id FROM categories WHERE user_id = $1 AND name = 'Food'", [owner]),
       tag: await idOf(db, "SELECT id FROM tags WHERE user_id = $1 AND name = 'Lunch'", [owner]),
       goal: await idOf(db, "SELECT id FROM goals WHERE user_id = $1 LIMIT 1", [owner]),
       account: await idOf(db, "SELECT id FROM savings_accounts WHERE user_id = $1 LIMIT 1", [owner]),
+      expense: await idOf(db, "SELECT id FROM transactions WHERE user_id = $1 LIMIT 1", [owner]),
+      inbox: await idOf(db, "SELECT id FROM inbox_items WHERE user_id = $1 LIMIT 1", [owner]),
     });
     // The friend's own, made inside their (rolled-back) session.
     const ownIds = async (tx: Transaction): Promise<Ids> => ({
@@ -251,6 +259,11 @@ describe("privacy between accounts", () => {
       tag: await idOf(tx, "SELECT id FROM tags WHERE name = 'Lunch'"),
       goal: await idOf(tx, "INSERT INTO goals (name, target_amount) VALUES ('Laptop', 4000) RETURNING id"),
       account: await idOf(tx, "INSERT INTO savings_accounts (name) VALUES ('Wallet') RETURNING id"),
+      expense: await idOf(
+        tx,
+        "INSERT INTO transactions (category_id, tag_id, amount) SELECT category_id, id, 7 FROM tags WHERE name = 'Lunch' RETURNING id"
+      ),
+      inbox: await idOf(tx, "INSERT INTO inbox_items (amount) VALUES (7) RETURNING id"),
     });
 
     // Each insert, written so it can be tried with the friend's own ids (works) and the owner's (refused).
@@ -267,6 +280,14 @@ describe("privacy between accounts", () => {
       ["a merchant rule in their category", (o) => ["INSERT INTO merchant_rules (pattern, category_id) VALUES ('SNEAKY2', $1)", [o.category]]],
       ["an Inbox item suggesting their tag", (o) => ["INSERT INTO inbox_items (suggested_tag_id) VALUES ($1)", [o.tag]]],
       ["an Inbox item suggesting their category", (o) => ["INSERT INTO inbox_items (suggested_category_id) VALUES ($1)", [o.category]]],
+      ["a statement line matched to their expense", (o) => [
+        "INSERT INTO statement_lines (account, fingerprint, posted_on, amount, direction, status, transaction_id) VALUES ('tng', 'x1', '2026-11-01', 7, 'out', 'matched', $1)",
+        [o.expense],
+      ]],
+      ["a statement line sent to their Inbox", (o) => [
+        "INSERT INTO statement_lines (account, fingerprint, posted_on, amount, direction, status, inbox_item_id) VALUES ('tng', 'x2', '2026-11-01', 7, 'out', 'inbox', $1)",
+        [o.inbox],
+      ]],
     ];
 
     it.each(CASES)("refuses %s", async (_name, build) => {

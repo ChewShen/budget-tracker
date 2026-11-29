@@ -26,6 +26,7 @@ Run each new file once in the Supabase **SQL Editor**, in the order listed here.
 - `2026-10-08_instalments_category.sql`: an "Instalments" category (renamable, not deletable) for plans bought from Goals; existing ones move there with their past payments. Plans made in Settings → Monthly bills stay where they are. Its last query lists each plan and its category.
 - `2026-10-08_category_order.sql`: your own order for categories (Settings → Categories & tags → Reorder); existing ones start in alphabetical order.
 - `2026-11-02_inbox_reminder.sql`: an evening reminder when payments are waiting in the Inbox (on by default; Settings → Reminders).
+- `2026-11-29_statement_import.sql`: `statement_lines` (bank and e-wallet statement lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items (plus a reference and source on expenses), for matching statements against what's logged.
 
 ## Adding a migration
 
