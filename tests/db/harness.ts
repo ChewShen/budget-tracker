@@ -4,8 +4,8 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp";
 
 // Builds the database the way a real one was built, on an in-memory Postgres (PGlite):
-// Supabase stand-ins → the README's initial tables → example data loaded like the spreadsheet
-// import → secure_rls.sql → every migration in the README's order. Then tests act as signed-in users.
+// Supabase stand-ins → scripts/legacy/initial_tables.sql → example data loaded the way the original
+// spreadsheet import did → scripts/legacy/secure_rls.sql → every migration in scripts/migrations/README.md order. Then tests act as signed-in users.
 
 const ROOT = join(__dirname, "..", "..");
 // Windows checkouts (core.autocrlf) have CRLF line endings; the README parsing below expects \n.
@@ -16,24 +16,15 @@ export const MIGRATION_FILES = readdirSync(join(ROOT, "scripts/migrations"))
   .filter((f) => f.endsWith(".sql"))
   .sort();
 
-// The order to run migrations in: as listed in the README's Migrations section (files from the
+// The order to run migrations in: as listed in scripts/migrations/README.md (files from the
 // same day depend on each other, so file names alone don't give the order).
 export function readmeMigrations(): string[] {
-  const readme = read("README.md");
-  const section = readme.slice(readme.indexOf("### 4. Migrations"));
-  const list = section.slice(0, section.indexOf("\n### ", 1));
+  const readme = read("scripts/migrations/README.md");
+  const section = readme.slice(readme.indexOf("## Order"));
+  const list = section.slice(0, section.indexOf("\n## ", 1));
   return Array.from(list.matchAll(/^- `([^`]+\.sql)`/gm), (m) => m[1]);
 }
 export const MIGRATIONS = readmeMigrations();
-
-// The "Initial Tables Setup" SQL from the README, so the docs and the tests can't drift apart.
-export function readmeSchema(): string {
-  const readme = read("README.md");
-  const start = readme.indexOf("### 1. Initial Tables Setup");
-  const block = readme.slice(start).match(/```sql\n([\s\S]*?)```/);
-  if (start < 0 || !block) throw new Error("README: couldn't find the Initial Tables Setup SQL");
-  return block[1];
-}
 
 // pg_cron can't be installed here; the stub schema stands in for it.
 const forPglite = (sql: string) => sql.replace(/CREATE EXTENSION IF NOT EXISTS pg_cron[^;]*;/gi, "");
@@ -92,11 +83,11 @@ const DATA_AFTER: Record<string, (ownerId: string) => string> = {
 export async function buildDatabase(): Promise<{ db: PGlite; ownerId: string }> {
   const db = await PGlite.create({ extensions: { uuid_ossp } });
   await run(db, "supabase-stub.sql", readFileSync(join(__dirname, "supabase-stub.sql"), "utf8"));
-  await run(db, "README schema", readmeSchema());
+  await run(db, "initial_tables.sql", read("scripts/legacy/initial_tables.sql"));
   await run(db, "legacy data", LEGACY_DATA);
 
   const owner = await db.query<{ id: string }>("INSERT INTO auth.users (email) VALUES ($1) RETURNING id", [OWNER_EMAIL]);
-  await run(db, "secure_rls.sql", read("scripts/secure_rls.sql").replace("'you@example.com'", `'${OWNER_EMAIL}'`));
+  await run(db, "secure_rls.sql", read("scripts/legacy/secure_rls.sql").replace("'you@example.com'", `'${OWNER_EMAIL}'`));
 
   for (const file of MIGRATIONS) {
     await run(db, file, forPglite(read(`scripts/migrations/${file}`)));

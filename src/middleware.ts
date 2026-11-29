@@ -5,7 +5,7 @@ import { GUEST_COOKIE } from "@/lib/guest";
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /login.
 // This is a convenience layer only: the data itself is protected by RLS policies
-// (scripts/secure_rls.sql), which is what actually keeps other people out.
+// (set up by scripts/schema.sql), which is what actually keeps other people out.
 export async function middleware(request: NextRequest) {
   if (!isSupabaseConfigured) return NextResponse.next();
 

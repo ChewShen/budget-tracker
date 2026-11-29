@@ -59,7 +59,7 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("migrations", () => {
-  it("lists every migration file in the README, in the order to run them", () => {
+  it("lists every migration file in scripts/migrations/README.md, in the order to run them", () => {
     expect([...MIGRATIONS].sort()).toEqual(MIGRATION_FILES);
     expect(new Set(MIGRATIONS).size).toBe(MIGRATIONS.length);
   });
@@ -73,7 +73,7 @@ describe("migrations", () => {
   });
 
   it("stops secure_rls.sql from undoing the multi-user setup", async () => {
-    const sql = readFileSync(join(__dirname, "..", "..", "scripts/secure_rls.sql"), "utf8");
+    const sql = readFileSync(join(__dirname, "..", "..", "scripts/legacy/secure_rls.sql"), "utf8");
     await expect(db.exec(sql)).rejects.toThrow(/Already set up for multiple users/);
   });
 

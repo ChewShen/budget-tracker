@@ -4,12 +4,12 @@ This document describes the branching strategy, verification pipeline, CI/CD aut
 
 ---
 
-## 1. Branching Strategy (Working Branch → `main`)
+## 1. Branching Strategy (One Branch per Change → `main`)
 
-Work happens on a working branch and goes into `main` through a Pull Request:
+Each change gets its own short-lived branch from `main`, and goes into `main` through a Pull Request:
 
 ```
-[chewshen / feat/<name>] ──●── PR (CI + Vercel preview) ──┐
+[feat/<topic>] ────────────●── PR (CI + Vercel preview) ──┐
                                                           ▼
   main ───────────────────────────────────────────────────●───────────► (Production)
                                                           ▲
@@ -19,23 +19,32 @@ Work happens on a working branch and goes into `main` through a Pull Request:
 ```
 
 * **`main`**: The production branch. Every commit on `main` is production-ready and automatically triggers a live deployment on Vercel. The `protect-main` ruleset requires a Pull Request and blocks force-pushes and deletion.
-* **Working Branches (`chewshen`, `feat/<name>`)**: Active development. The PR's Vercel preview URL is the staging check before merging. (There used to be a `dev` branch between these and `main`; it was dropped because there's no separate staging server, so it only added a second PR.)
-* **Fix Branches (`fix/<bug-name>`)**: Targeted patches and bug fixes.
-* **Hotfix Branches (`hotfix/<issue>`)**: Emergency production fixes branched directly from `main`.
+* **Change branches (`<type>/<topic>`)**: one per change, branched from an up-to-date `main` and deleted after the merge. The type is the same as in the commit messages: `feat/telegram-logging`, `fix/numpad-alignment`, `docs/readme-cleanup`, `chore/deps`. Name it for what it does, not the date (git already records that). The PR's Vercel preview URL is the staging check before merging.
+* **Hotfixes (`hotfix/<issue>`)**: the same, for an urgent production fix that skips everything else in flight.
+
+```bash
+git switch main && git pull
+git switch -c feat/<topic>
+# ...commit, push, open the PR into main...
+# after the merge:
+git switch main && git pull && git branch -d feat/<topic>
+```
+
+(Until v0.29.0 all work went through one long-lived branch, `chewshen`, and before v0.27.1 also through a `dev` branch. See [`decisions.md`](decisions.md) for why both were dropped.)
 
 ---
 
 ## 2. Release Lifecycle Stages
 
-```mermaid
-flowchart LR
-    A["1. Develop & Test<br/>(Local Dev Server)"] --> B["2. Pre-Release Checks<br/>(Typecheck, Lint, Formulas)"]
-    B --> C["3. Version Bump & Changelog<br/>(docs/version-bump.md)"]
-    C --> D["4. PR to 'main'<br/>(CI + Preview + Review)"]
-    D --> E["5. Merge & Tag to 'main'<br/>(git tag vX.Y.Z)"]
-    E --> F["6. Vercel CI/CD<br/>(Production Deployment)"]
-    F --> G["7. Smoke Test<br/>(Mobile PWA + Desktop)"]
-```
+![Releasing a version: develop, run the checks and bump the version on the change branch; open a PR into main; merge so Vercel deploys production; smoke test. The tag goes on the merge commit (normal) or on the release commit (folded). If production is broken, roll back in Vercel.](architecture/release-flow.svg)
+
+1. **Develop and test** locally (`npm run dev`).
+2. **Run the checks** ([section 3](#3-pre-release-verification-checklist)).
+3. **Bump the version and changelog** on the change branch ([`version-bump.md`](version-bump.md)).
+4. **Open a PR into `main`**: CI and the Vercel preview run on it ([section 4](#4-deployment-pipeline-cicd)).
+5. **Merge**: Vercel deploys `main` to production.
+6. **Tag** the merge commit on `main`. For a folded release, tag the release commit on the change branch instead, before merging.
+7. **Smoke test** on desktop and phone ([section 5](#5-post-release-verification-smoke-testing)). If it's broken, use [Instant Rollback](#instant-frontend-rollback--30-seconds) first, then fix forward.
 
 ---
 
@@ -64,8 +73,10 @@ npm run build        # Next.js production build verification
 
 ## 4. Deployment Pipeline (CI/CD)
 
+![Shipping a change: a push runs CI (checks and backup round trip) and a Vercel preview; the PR is merged into main, Vercel deploys production, any migration is run by hand, and the release is tagged.](architecture/shipping.svg)
+
 ### Continuous Integration (GitHub Actions)
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `chewshen` and `main`, and on every pull request to `main`:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to any branch, and on every pull request to `main`:
 1. Clean install dependencies (`npm ci`, Node 22).
 2. TypeScript type-check.
 3. ESLint.
@@ -83,16 +94,16 @@ Vitest, in [`tests/`](../tests/), about a second for the lot:
 - `tests/ingest.test.ts`: reading TnG receipts, success screens and transfers (amount, payee, date, time, reference), and merchant rule matching.
 - `tests/inbox.test.ts`: what an Inbox item starts as (a remembered shop's tag, Food with the meal by time, the time-of-day guess). Example text uses made-up names and numbers only.
 - `tests/ingest-endpoint.test.ts`: `/api/ingest` with a stand-in database: token errors, duplicates, the Inbox cap and the notification text.
-- `tests/db/`: an in-memory Postgres ([PGlite](https://pglite.dev)) with stand-ins for Supabase's roles, `auth.users`, `auth.uid()` and pg_cron. It builds the database as a real one was built (the README's initial tables, an example spreadsheet import, `secure_rls.sql`, then every migration in the README's order), runs the migrations a second time, and then signs in as two accounts to check that neither can see, change or point at the other's data.
+- `tests/db/`: an in-memory Postgres ([PGlite](https://pglite.dev)) with stand-ins for Supabase's roles, `auth.users`, `auth.uid()` and pg_cron. It builds the database as a real one was built (`scripts/legacy/initial_tables.sql`, example data loaded like the original spreadsheet import, `scripts/legacy/secure_rls.sql`, then every migration in the order `scripts/migrations/README.md` lists), runs the migrations a second time, and then signs in as two accounts to check that neither can see, change or point at the other's data.
 
-New migration? Add it to the README's Migrations list (the database tests pick it up from there) and make the same change in `scripts/schema.sql` (`tests/db/schema.test.ts` checks a fresh install matches). New table? Add it to `OWNED_TABLES` in `tests/db/database.test.ts` so the privacy checks cover it.
+New migration? List it in [`scripts/migrations/README.md`](../scripts/migrations/README.md) (the database tests read the order from there) and make the same change in `scripts/schema.sql` (`tests/db/schema.test.ts` checks a fresh install matches). New table? Add it to `OWNED_TABLES` in `tests/db/database.test.ts` so the privacy checks cover it.
 
 ### Continuous Deployment (Vercel)
 * Every push builds on Vercel; the build also type-checks and lints, so a broken build never goes live.
-* Pushes to `main` deploy to production; other branches (`chewshen`, `feat/<name>`) get a preview URL.
+* Pushes to `main` deploy to production; every other branch gets a preview URL.
 * Preview deployments use the **same Supabase project** as production, so test data entered there is real data.
 * Environment variables are set in Vercel → Settings → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and for reminders `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the Supabase **secret** key, `sb_secret_…`) and `CRON_SECRET` (see README → Reminders). `NEXT_PUBLIC_` values are baked in at build time, so changing one needs a redeploy.
-* **Database migrations are run by hand** in the Supabase SQL Editor, in the order the README lists them, before or right after the deploy that needs them. The app tolerates a missing migration (it says which file to run), so the order is forgiving.
+* **Database migrations are run by hand** in the Supabase SQL Editor, in the order `scripts/migrations/README.md` lists them, before or right after the deploy that needs them. The app tolerates a missing migration (it says which file to run), so the order is forgiving.
 
 ---
 

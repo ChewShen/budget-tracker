@@ -1,0 +1,64 @@
+<svg width="1120" height="588" viewBox="0 0 1120 588" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq-title seq-desc">
+<title id="seq-title">Capturing a payment</title>
+<desc id="seq-desc">The Shortcut posts receipt text with a personal token; the ingest route finds the token's owner, parses the payment and files it in that person's Inbox; the expense is only created later, when the user accepts it in the app.</desc>
+<defs><marker id="seq-muted" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5162"/></marker><marker id="seq-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15171c"/></marker><marker id="seq-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a7a0c"/></marker><marker id="seq-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f6f7f9"/>
+<line x1="160" y1="88" x2="160" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="440" y1="88" x2="440" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="720" y1="88" x2="720" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1000" y1="88" x2="1000" y2="520" stroke="rgba(21,23,28,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="412" y="280" width="336" height="80" rx="4" fill="rgba(21,23,28,0.02)" stroke="rgba(21,23,28,0.22)" stroke-width="1"/>
+<rect x="412" y="280" width="40" height="16" rx="2" fill="#f6f7f9" stroke="rgba(21,23,28,0.22)" stroke-width="1"/>
+<text x="432" y="292" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+<text x="460" y="292" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[not the same receipt, not a repeat within 10 min]</text>
+<line x1="40" y1="420" x2="1080" y2="420" stroke="rgba(21,23,28,0.12)" stroke-width="1" stroke-dasharray="2,4"/>
+<rect x="534" y="414" width="92" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="423" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LATER · IN APP</text>
+<rect x="436" y="128" width="8" height="264" fill="rgba(21,23,28,0.06)" stroke="#4b5162" stroke-width="0.8"/>
+<path d="M160,136 H434" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="250" y="118" width="96" height="12" rx="2" fill="#f6f7f9"/><text x="298" y="127" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST TEXT+TOKEN</text>
+<path d="M444,176 H718" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#seq-ink)"/>
+<rect x="538" y="158" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="167" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP SHA256</text>
+<path d="M720,208 H446" fill="none" stroke="#4b5162" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#seq-muted)"/>
+<rect x="538" y="190" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="199" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OWNER USER_ID</text>
+<path d="M444,236 H484 Q492,236 492,244 V252 Q492,260 484,260 H446" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="500" y="242" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="542" y="251" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PARSE · RULES</text>
+<path d="M444,336 H718" fill="none" stroke="#15171c" stroke-width="1.8" marker-end="url(#seq-ink)"/>
+<rect x="540" y="318" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="580" y="327" fill="#15171c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INSERT INBOX</text>
+<path d="M436,384 H162" fill="none" stroke="#4b5162" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#seq-muted)"/>
+<rect x="258" y="366" width="80" height="12" rx="2" fill="#f6f7f9"/><text x="298" y="375" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RM 10 · SHOP</text>
+<path d="M1000,456 H722" fill="none" stroke="#4a7a0c" stroke-width="1.6" marker-end="url(#seq-accent)"/>
+<rect x="814" y="438" width="92" height="12" rx="2" fill="#f6f7f9"/><text x="860" y="447" fill="#4a7a0c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INSERT EXPENSE</text>
+<path d="M1000,496 H722" fill="none" stroke="#4b5162" stroke-width="1.2" marker-end="url(#seq-muted)"/>
+<rect x="818" y="478" width="84" height="12" rx="2" fill="#f6f7f9"/><text x="860" y="487" fill="#5c6272" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MARK ACCEPTED</text>
+<rect x="60" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="60" y="40" width="200" height="48" rx="6" fill="rgba(75,81,98,0.1)" stroke="#5c6272" stroke-width="1"/>
+<rect x="68" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="80" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IOS</text>
+<text x="160" y="73" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">iOS Shortcut</text>
+<rect x="340" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="340" y="40" width="200" height="48" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="348" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="360" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="440" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Ingest</text>
+<text x="440" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/api/ingest</text>
+<rect x="620" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="620" y="40" width="200" height="48" rx="6" fill="rgba(74,122,12,0.08)" stroke="#4a7a0c" stroke-width="1"/>
+<rect x="628" y="46" width="20" height="12" rx="2" fill="none" stroke="#4a7a0c" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="638" y="55" fill="#4a7a0c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="720" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres</text>
+<text x="720" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">api_tokens · inbox_items</text>
+<rect x="900" y="40" width="200" height="48" rx="6" fill="#f6f7f9"/>
+<rect x="900" y="40" width="200" height="48" rx="6" fill="#ffffff" stroke="#15171c" stroke-width="1"/>
+<rect x="908" y="46" width="24" height="12" rx="2" fill="none" stroke="#4b5162" stroke-width="0.8" stroke-opacity="0.5"/>
+<text x="920" y="55" fill="#4b5162" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="1000" y="66" fill="#15171c" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Inbox page</text>
+<text x="1000" y="81" fill="#4b5162" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signed in as you</text>
+<line x1="40" y1="544" x2="1080" y2="544" stroke="rgba(21,23,28,0.1)" stroke-width="0.8"/>
+<text x="40" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="124" y1="561" x2="152" y2="561" stroke="#15171c" stroke-width="1.8"/>
+<text x="160" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SERVICE ROLE</text>
+<line x1="260" y1="561" x2="288" y2="561" stroke="#4a7a0c" stroke-width="1.6"/>
+<text x="296" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">AS YOU, UNDER RLS</text>
+<line x1="424" y1="561" x2="452" y2="561" stroke="#4b5162" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="460" y="564" fill="#4b5162" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">REPLY</text>
+</svg>

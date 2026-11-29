@@ -1,14 +1,17 @@
 -- ========================================================
 -- Lock the database to your account only (run ONCE, after creating your user)
 -- ========================================================
+-- Legacy: how the original database was locked down after its spreadsheet import (2026-09).
+-- New projects run scripts/schema.sql instead and never need this. Kept for the database tests,
+-- which replay the original setup and check schema.sql matches it.
+--
 -- Before running:
 --   1. Supabase Dashboard -> Authentication -> Users -> "Add user" -> "Create new user"
 --      with your email + a strong password, and tick "Auto Confirm User".
 --   2. Replace you@example.com below with that same email.
 --   3. Paste this whole file into the SQL Editor and click Run.
 --
--- Safe to re-run until the multi-user migration has run (it then refuses). WARNING: do not re-run scripts/seed_data.sql afterwards;
--- its STEP 2 re-creates the old "allow everyone" policies.
+-- Safe to re-run until the multi-user migration has run (it then refuses).
 -- ========================================================
 
 -- 0. Only for first-time setup. After scripts/migrations/2026-09-30_multi_user.sql it would

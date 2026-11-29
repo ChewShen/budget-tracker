@@ -1,17 +1,17 @@
 // Writes the SQL for the backup round-trip check (tests/backup/roundtrip.sh), into the folder given:
 //   target.sql: an empty Supabase-like database (uuid-ossp in "extensions", roles, auth.users, cron)
-//   source.sql: target.sql + the app's database built as a real one was (README tables, an example
-//               import, secure_rls.sql, every migration in the README's order) + a second account
+//   source.sql: target.sql + the app's database built as a real one was (scripts/legacy/initial_tables.sql,
+//               example data, scripts/legacy/secure_rls.sql, every migration in scripts/migrations/README.md order) + a second account
 //   rerun.sql:  every migration again, as the restore steps say to do afterwards
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const out = process.argv[2];
 const read = (p) => readFileSync(p, "utf8");
-const readme = read("README.md");
-const schema = readme.slice(readme.indexOf("### 1. Initial Tables Setup")).match(/```sql\n([\s\S]*?)```/)[1];
-const section = readme.slice(readme.indexOf("### 4. Migrations"));
-const migrations = [...section.slice(0, section.indexOf("\n### ", 1)).matchAll(/^- `([^`]+\.sql)`/gm)].map((m) => m[1]);
+const readme = read("scripts/migrations/README.md");
+const schema = read("scripts/legacy/initial_tables.sql");
+const section = readme.slice(readme.indexOf("## Order"));
+const migrations = [...section.slice(0, section.indexOf("\n## ", 1)).matchAll(/^- `([^`]+\.sql)`/gm)].map((m) => m[1]);
 // pg_cron isn't in the postgres image; supabase-stub.sql stands in for it.
 const migration = (f) => `\n-- ${f}\n` + read(`scripts/migrations/${f}`).replace(/CREATE EXTENSION IF NOT EXISTS pg_cron[^;]*;/gi, "");
 
@@ -32,7 +32,7 @@ ALTER TABLE public.transactions ALTER COLUMN user_id DROP NOT NULL;
 INSERT INTO public.transactions (date, category_id, tag_id, amount, description)
   VALUES ('2026-08-03', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', 12.50, 'Kedai Contoh');
 INSERT INTO public.monthly_savings (month, main_checking, gx_bank) VALUES ('2026-08-01', 1200, 2100);
-${read("scripts/secure_rls.sql").replace("'you@example.com'", "'owner@example.com'")}
+${read("scripts/legacy/secure_rls.sql").replace("'you@example.com'", "'owner@example.com'")}
 ${migrations.map(migration).join("\n")}
 INSERT INTO auth.users (id, email) VALUES ('22222222-2222-2222-2222-222222222222', 'friend@example.com');
 INSERT INTO public.transactions (user_id, date, category_id, tag_id, amount)
