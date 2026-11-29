@@ -72,7 +72,10 @@ CREATE TABLE public.transactions (
   amount      numeric(10, 2) NOT NULL CONSTRAINT transactions_amount_check CHECK (amount > 0),
   description text,
   is_one_off  boolean NOT NULL DEFAULT false,
-  created_at  timestamptz DEFAULT now()
+  created_at  timestamptz DEFAULT now(),
+  reference   text, -- a receipt's or statement line's reference, for exact matching
+  source      text CONSTRAINT transactions_source_check CHECK (source IS NULL OR source ~ '^[a-z][a-z0-9_-]{0,19}$'),
+  account     text CONSTRAINT transactions_account_check CHECK (account IS NULL OR account ~ '^[a-z][a-z0-9_-]{0,19}$') -- which account paid
 );
 
 -- Old fixed-column savings snapshots (the spreadsheet import writes here; savings_accounts replaced it).
@@ -231,7 +234,8 @@ CREATE TABLE public.inbox_items (
                           CONSTRAINT inbox_items_status_check CHECK (status IN ('pending', 'accepted', 'dismissed')),
   transaction_id        uuid REFERENCES public.transactions ON DELETE SET NULL,
   created_at            timestamptz NOT NULL DEFAULT now(),
-  reference             text -- a receipt's reference numbers, so the same receipt is only added once
+  reference             text, -- a receipt's reference numbers, so the same receipt is only added once
+  account               text CONSTRAINT inbox_items_account_check CHECK (account IS NULL OR account ~ '^[a-z][a-z0-9_-]{0,19}$') -- which account paid
 );
 
 CREATE TABLE public.merchant_rules (
@@ -242,6 +246,25 @@ CREATE TABLE public.merchant_rules (
   created_at  timestamptz NOT NULL DEFAULT now(),
   category_id uuid NOT NULL REFERENCES public.categories ON DELETE CASCADE,
   CONSTRAINT merchant_rules_user_id_pattern_key UNIQUE (user_id, pattern)
+);
+
+-- Statement lines already imported, so importing the same statement again adds nothing.
+-- The statement file itself is never stored.
+CREATE TABLE public.statement_lines (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users ON DELETE CASCADE,
+  account        text NOT NULL CONSTRAINT statement_lines_account_check CHECK (account ~ '^[a-z][a-z0-9_-]{0,19}$'),
+  fingerprint    text NOT NULL,
+  posted_on      date NOT NULL,
+  amount         numeric(12, 2) NOT NULL CONSTRAINT statement_lines_amount_check CHECK (amount > 0),
+  direction      text NOT NULL CONSTRAINT statement_lines_direction_check CHECK (direction IN ('out', 'in')),
+  description    text,
+  reference      text,
+  status         text NOT NULL CONSTRAINT statement_lines_status_check CHECK (status IN ('matched', 'inbox', 'set_aside')),
+  transaction_id uuid REFERENCES public.transactions ON DELETE SET NULL,
+  inbox_item_id  uuid REFERENCES public.inbox_items ON DELETE SET NULL,
+  imported_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT statement_lines_user_id_fingerprint_key UNIQUE (user_id, fingerprint)
 );
 
 -- Log of background jobs (Settings -> Account -> Background jobs). user_id NULL = for everyone.
@@ -270,6 +293,7 @@ CREATE INDEX idx_api_tokens_user              ON public.api_tokens (user_id);
 CREATE INDEX idx_inbox_items_user_status      ON public.inbox_items (user_id, status, created_at);
 CREATE INDEX idx_inbox_items_user_reference   ON public.inbox_items (user_id, reference) WHERE reference IS NOT NULL;
 CREATE INDEX idx_job_runs_job_ran_at          ON public.job_runs (job, ran_at DESC);
+CREATE INDEX idx_statement_lines_user_account_date ON public.statement_lines (user_id, account, posted_on);
 
 -- --------------------------------------------------------
 -- 3. Row-Level Security: each account sees and changes only its own rows, and a row can only
@@ -293,6 +317,7 @@ ALTER TABLE public.api_tokens         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.inbox_items        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.merchant_rules     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.job_runs           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.statement_lines    ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Owner manages profile" ON public.user_profiles FOR ALL TO authenticated
   USING (id = auth.uid()) WITH CHECK (id = auth.uid());
@@ -368,6 +393,12 @@ CREATE POLICY "Owner manages merchant rules" ON public.merchant_rules FOR ALL TO
     AND (tag_id IS NULL
          OR EXISTS (SELECT 1 FROM tags t WHERE t.id = merchant_rules.tag_id AND t.user_id = auth.uid()
                       AND t.category_id = merchant_rules.category_id)));
+
+CREATE POLICY "Owner manages statement lines" ON public.statement_lines FOR ALL TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid()
+    AND (transaction_id IS NULL OR EXISTS (SELECT 1 FROM transactions x WHERE x.id = statement_lines.transaction_id AND x.user_id = auth.uid()))
+    AND (inbox_item_id IS NULL OR EXISTS (SELECT 1 FROM inbox_items i WHERE i.id = statement_lines.inbox_item_id AND i.user_id = auth.uid())));
 
 CREATE POLICY "Signed-in users read job runs" ON public.job_runs FOR SELECT TO authenticated
   USING (user_id IS NULL OR user_id = auth.uid());

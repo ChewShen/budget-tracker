@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Statement import, first steps:**
+  - **Read a statement** (Settings → Alerts & automation): opens a PDF statement, with its password if it has one. The file stays on the device.
+  - **TnG eWallet statements** are read into transactions: cells that wrap onto several lines are joined, money in or out comes from how the wallet balance moved, reloads and moves to and from GO+ count as your own money moving, and failed payments are left out. Other statements show their text as rows.
+  - Matching statement lines to what's logged (`src/lib/reconcile.ts`): by reference, then amount and date (cards can post a few days late), shop name, and the account that paid. Each expense matches one line at most. Money in, transfers between your own accounts and lines imported before are set aside.
+
+### Database
+- `2026-11-29_statement_import.sql`: `statement_lines` (lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items, plus a reference and source on expenses. Not needed until the import page uses it.
+
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
 - [ ] Configure custom domain (optional).
