@@ -16,10 +16,28 @@ export const dynamic = "force-dynamic";
 const MAX_BODY = 8_000; // characters
 const MAX_PENDING = 500; // a runaway automation can't flood the Inbox
 
+// Sends per token (2026-12-05_ingest_rate_limit.sql counts them): far above real use, low enough
+// that a leaked token or a Shortcut stuck in a loop can't use up the free Vercel and Supabase plans.
+const PER_MINUTE = 30;
+const PER_DAY = 300;
+
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const TOKEN_LENGTH = 46; // "bt_" + 43 characters (32 random bytes, base64url)
+const TOKEN_FORMAT = /^bt_[A-Za-z0-9_-]{43}$/;
 // Errors also carry `message`, which the Shortcut shows as its notification.
-const fail = (error: string, status: number) => NextResponse.json({ ok: false, error, message: `Not added: ${error}` }, { status });
+const fail = (error: string, status: number, headers?: Record<string, string>) =>
+  NextResponse.json({ ok: false, error, message: `Not added: ${error}` }, { status, headers });
+// The function from 2026-12-05_ingest_rate_limit.sql isn't there yet: look the token up as before.
+const MISSING_FUNCTION = ["PGRST202", "42883"];
+type TokenCheck = { tok_id: string; owner_id: string; is_revoked: boolean; sent_this_minute: number; sent_today: number };
+
+// Seconds until the next minute, and until midnight in Malaysia (UTC+8, no daylight saving).
+const secondsToNextMinute = (now: number) => 60 - Math.floor((now % 60_000) / 1000);
+const secondsToMidnightMalaysia = (now: number) => {
+  const day = 86_400_000;
+  const local = now + 8 * 3_600_000;
+  return Math.ceil((day - (local % day)) / 1000);
+};
 // Nothing wrong, just nothing to add (an accidental double-tap): 200, so the Shortcut doesn't error.
 // When the payment was read, its amount and name go on the first line and the reason below, so a
 // long shop name isn't cut short by the status.
@@ -55,20 +73,61 @@ export async function POST(request: NextRequest) {
       401
     );
 
+  // Say which problem it is, showing only the start of what was sent: enough to spot an old or
+  // cut-off token without echoing it.
+  const shown = `${token.slice(0, 7)}…`;
+  const unknown = () => {
+    console.warn("[ingest] Refused: unknown token.");
+    const length = token.length === TOKEN_LENGTH ? "" : ` It's ${token.length} characters; a token has ${TOKEN_LENGTH}.`;
+    return fail(
+      `Token not recognised (starts ${shown}).${length} Copy it again from Settings → Automation, or create a new one.`,
+      401
+    );
+  };
+  // Not shaped like a token at all: refused before it costs a database query.
+  if (!TOKEN_FORMAT.test(token)) return unknown();
+
+  // Too big to be a receipt: refused before reading it (checked again below, the header is optional).
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY * 4) return fail("Too much text sent.", 413);
+
   const db = createAdminClient();
   if (!db) {
     console.error("[ingest] Not run: missing SUPABASE_SERVICE_ROLE_KEY.");
     return fail("Not set up on this deployment.", 500);
   }
 
-  const { data: tok } = await db
-    .from("api_tokens")
-    .select("id, user_id, revoked_at")
-    .eq("token_hash", sha256(token))
-    .maybeSingle();
-  // Say which problem it is, showing only the start of what was sent: enough to spot an old or
-  // cut-off token without echoing it.
-  const shown = `${token.slice(0, 7)}…`;
+  // Look the token up and count this send, in one call.
+  const hashed = sha256(token);
+  let tok: { id: string; user_id: string; revoked_at: string | null } | null = null;
+  let counted = false; // false before the rate-limit migration: last_used_at is then set after saving
+  const check = await db.rpc("ingest_check", { p_token_hash: hashed });
+  if (!check.error) {
+    const row = ((check.data || []) as TokenCheck[])[0];
+    if (row) {
+      tok = { id: row.tok_id, user_id: row.owner_id, revoked_at: row.is_revoked ? "revoked" : null };
+      counted = true;
+      if (!row.is_revoked && row.sent_this_minute > PER_MINUTE) {
+        console.warn("[ingest] Refused: over the per-minute limit.");
+        const wait = secondsToNextMinute(Date.now());
+        return fail(`Too many sends this minute (the limit is ${PER_MINUTE}). Wait a minute and try again.`, 429, {
+          "retry-after": String(wait),
+        });
+      }
+      if (!row.is_revoked && row.sent_today > PER_DAY) {
+        console.warn("[ingest] Refused: over the daily limit.");
+        const wait = secondsToMidnightMalaysia(Date.now());
+        return fail(`Too many sends today (the limit is ${PER_DAY}). It starts again at midnight.`, 429, {
+          "retry-after": String(wait),
+        });
+      }
+    }
+  } else if (MISSING_FUNCTION.includes(check.error.code ?? "")) {
+    ({ data: tok } = await db.from("api_tokens").select("id, user_id, revoked_at").eq("token_hash", hashed).maybeSingle());
+  } else {
+    console.error("[ingest] Couldn't check the token:", check.error.message);
+    return fail("Couldn't check your token. Try again.", 500);
+  }
+
   if (tok?.revoked_at) {
     console.warn("[ingest] Refused: revoked token.");
     return fail(
@@ -76,14 +135,7 @@ export async function POST(request: NextRequest) {
       401
     );
   }
-  if (!tok) {
-    console.warn("[ingest] Refused: unknown token.");
-    const length = token.length === TOKEN_LENGTH ? "" : ` It's ${token.length} characters; a token has ${TOKEN_LENGTH}.`;
-    return fail(
-      `Token not recognised (starts ${shown}).${length} Copy it again from Settings → Automation, or create a new one.`,
-      401
-    );
-  }
+  if (!tok) return unknown();
 
   // Body: JSON fields, or plain text (e.g. text read off a screenshot).
   const raw = await request.text();
@@ -190,7 +242,7 @@ export async function POST(request: NextRequest) {
     await logJobRun(db, "ingest", false, error.message, userId);
     return fail("Couldn't save to the Inbox. Try again.", 500);
   }
-  await db.from("api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tok.id);
+  if (!counted) await db.from("api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tok.id);
 
   // The Shortcut's notification: what was paid on the first line, what happened below it.
   const status = [
