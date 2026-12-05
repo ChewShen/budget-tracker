@@ -36,6 +36,11 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Browser tests (Playwright) output
+test-results/
+playwright-report/
+.playwright-mcp/
+
 # Vercel
 .vercel/
 
