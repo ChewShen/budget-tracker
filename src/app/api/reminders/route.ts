@@ -17,14 +17,21 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// Categories and tags, this user's only (the service role sees everyone's). Databases from before
+// the multi-user migration have no user_id column there, and only one person's data: load them all.
+async function ownRows<T>(db: SupabaseClient, table: "categories" | "tags", columns: string, userId: string) {
+  type Result = { data: T[] | null; error: { code?: string; message: string } | null };
+  const mine = (await db.from(table).select(columns).eq("user_id", userId)) as unknown as Result;
+  if (mine.error?.code === "42703") return (await db.from(table).select(columns)) as unknown as Result;
+  return mine;
+}
+
 // One account's data, as the app would load it. Bills, budgets and goals are optional tables.
 async function loadData(db: SupabaseClient, userId: string, today: string): Promise<ReminderData | null> {
   const monthStart = `${today.slice(0, 7)}-01`;
   const [cats, tgs, txs, bls, bgs, gls] = await Promise.all([
-    // Not filtered by user: they're only looked up by id from this user's own bills and budgets,
-    // and this also works on databases from before the multi-user migration (no user_id column).
-    db.from("categories").select("id, name"),
-    db.from("tags").select("id, category_id, name"),
+    ownRows<ReminderData["categories"][number]>(db, "categories", "id, name", userId),
+    ownRows<ReminderData["tags"][number]>(db, "tags", "id, category_id, name", userId),
     // From this month's start: covers budgets, this month's bills and a bill due tomorrow in next month.
     db.from("transactions").select("id, date, category_id, tag_id, amount, is_one_off").eq("user_id", userId).gte("date", monthStart),
     db.from("recurring_sentinel").select("*").eq("user_id", userId),
@@ -37,8 +44,8 @@ async function loadData(db: SupabaseClient, userId: string, today: string): Prom
   }
   return {
     today,
-    categories: cats.data,
-    tags: tgs.data,
+    categories: cats.data || [],
+    tags: tgs.data || [],
     transactions: txs.data.map((t: any) => ({ ...t, amount: Number(t.amount) })),
     bills: (bls.data || []).map((b: any) => ({
       id: b.id,

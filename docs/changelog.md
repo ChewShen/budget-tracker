@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Nightly reminders** load only that person's categories and tags, not every account's (the service role sees all of them). Databases from before the multi-user migration still work.
+- **README**: the test count (211) and what the tests cover.
+
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
 - [ ] Configure custom domain (optional).
