@@ -2,7 +2,8 @@ name: CI
 
 # Checks every push to any branch, and every PR into main: types, lint, the tests
 # (money and date logic, receipt reading, the Shortcut endpoint, and the database: every
-# migration replayed, then each account checked to see only its own data) and a production build.
+# migration replayed, then each account checked to see only its own data), a production build,
+# and browser tests of the main flows in demo mode.
 on:
   pull_request:
     branches: [main]
@@ -43,6 +44,36 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
           NEXT_TELEMETRY_DISABLED: 1
+
+  # Browser tests (e2e/): the main flows clicked through in demo mode on a phone-sized screen.
+  # Demo mode keeps everything in memory, so there's no database or secret here either.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Builds the app with placeholder Supabase settings and starts it (playwright.config.ts).
+      - name: Browser tests
+        run: npm run e2e
+
+      - name: Upload the report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
   # Backup round trip on real Postgres 17: build the database, back it up with scripts/backup.sh,
   # restore it into an empty database with scripts/restore-backup.sh, and check it all came back.
