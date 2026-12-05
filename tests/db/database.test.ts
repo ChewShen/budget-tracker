@@ -326,6 +326,61 @@ describe("job runs", () => {
   });
 });
 
+describe("ingest rate limit", () => {
+  type Check = { owner_id: string; is_revoked: boolean; sent_this_minute: number; sent_today: number };
+  const asServer = <T>(fn: (tx: Transaction) => Promise<T>) =>
+    rolledBack(db, async (tx) => {
+      await tx.exec("SET LOCAL ROLE service_role");
+      return fn(tx);
+    });
+  const check = async (tx: Transaction, hash = "hash") =>
+    (await tx.query<Check>("SELECT * FROM public.ingest_check($1)", [hash])).rows;
+
+  it("counts each send per minute and per day, and marks the token used", async () => {
+    await asServer(async (tx) => {
+      expect(await check(tx)).toEqual([expect.objectContaining({ owner_id: owner, is_revoked: false, sent_this_minute: 1, sent_today: 1 })]);
+      expect(await check(tx)).toEqual([expect.objectContaining({ sent_this_minute: 2, sent_today: 2 })]);
+      const used = await one<{ last_used_at: string | null }>(tx, "SELECT last_used_at FROM api_tokens WHERE token_hash = 'hash'");
+      expect(used.last_used_at).not.toBeNull();
+    });
+  });
+
+  it("starts the minute's count again in a new minute, and the day's on a new day", async () => {
+    await asServer(async (tx) => {
+      await check(tx);
+      await check(tx);
+      await tx.exec("UPDATE api_token_usage SET minute_start = minute_start - interval '1 minute'");
+      expect(await check(tx)).toEqual([expect.objectContaining({ sent_this_minute: 1, sent_today: 3 })]);
+      await tx.exec("UPDATE api_token_usage SET day = day - 1");
+      expect(await check(tx)).toEqual([expect.objectContaining({ sent_this_minute: 2, sent_today: 1 })]);
+    });
+  });
+
+  it("returns nothing for an unknown token, and doesn't count a revoked one", async () => {
+    await asServer(async (tx) => {
+      expect(await check(tx, "no-such-hash")).toEqual([]);
+      await tx.exec("UPDATE api_tokens SET revoked_at = now() WHERE token_hash = 'hash'");
+      expect(await check(tx)).toEqual([expect.objectContaining({ is_revoked: true, sent_this_minute: 0 })]);
+      expect(await count(tx, "SELECT count(*) AS n FROM api_token_usage")).toBe(0);
+    });
+  });
+
+  it("is server-only: accounts can't run the check or see or change the counts", async () => {
+    await expect(asUser(db, owner, (tx) => tx.query("SELECT public.ingest_check('hash')"))).rejects.toThrow(/permission denied/);
+    await expect(asUser(db, null, (tx) => tx.query("SELECT public.ingest_check('hash')"))).rejects.toThrow(/permission denied/);
+    await rolledBack(db, async (tx) => {
+      await check(tx); // a count for the owner's token exists now
+      await tx.exec("SET LOCAL ROLE authenticated");
+      await tx.query("SELECT set_config('request.jwt.claim.sub', $1, true)", [owner]);
+      expect(await count(tx, "SELECT count(*) AS n FROM api_token_usage")).toBe(0);
+      expect((await tx.query("UPDATE api_token_usage SET minute_count = 0 RETURNING 1")).rows).toHaveLength(0);
+      await expect(
+        tx.query("INSERT INTO api_token_usage (token_id, minute_start, minute_count, day, day_count) SELECT id, now(), 0, current_date, 0 FROM api_tokens")
+      ).rejects.toThrow(/row-level security/);
+    });
+  });
+});
+
 describe("merchant rules", () => {
   it("can remember a category on its own, or a tag in that category, but not a tag from another category", async () => {
     await asUser(db, friend, async (tx) => {

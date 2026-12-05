@@ -27,6 +27,7 @@ Run each new file once in the Supabase **SQL Editor**, in the order listed here.
 - `2026-10-08_category_order.sql`: your own order for categories (Settings → Categories & tags → Reorder); existing ones start in alphabetical order.
 - `2026-11-02_inbox_reminder.sql`: an evening reminder when payments are waiting in the Inbox (on by default; Settings → Reminders).
 - `2026-11-29_statement_import.sql`: `statement_lines` (bank and e-wallet statement lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items (plus a reference and source on expenses), for matching statements against what's logged.
+- `2026-12-05_ingest_rate_limit.sql`: a rate limit on `/api/ingest` (each token's sends counted per minute and per day, server-only), so a leaked token or a Shortcut stuck in a loop is refused instead of using up the free plans. Until it's run, the endpoint works without the limit.
 
 ## Adding a migration
 

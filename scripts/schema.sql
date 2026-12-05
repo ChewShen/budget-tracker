@@ -220,6 +220,16 @@ CREATE TABLE public.api_tokens (
   revoked_at   timestamptz
 );
 
+-- This minute's and today's sends per token, for the /api/ingest rate limit. Server-only (RLS on,
+-- no policies).
+CREATE TABLE public.api_token_usage (
+  token_id     uuid PRIMARY KEY REFERENCES public.api_tokens ON DELETE CASCADE,
+  minute_start timestamptz NOT NULL,
+  minute_count integer NOT NULL,
+  day          date NOT NULL,
+  day_count    integer NOT NULL
+);
+
 CREATE TABLE public.inbox_items (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id               uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users ON DELETE CASCADE,
@@ -314,6 +324,7 @@ ALTER TABLE public.reminder_log       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.savings_accounts   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.savings_balances   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.api_tokens         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.api_token_usage    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.inbox_items        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.merchant_rules     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.job_runs           ENABLE ROW LEVEL SECURITY;
@@ -548,6 +559,46 @@ REVOKE ALL ON FUNCTION public.auto_log_bills() FROM PUBLIC, anon, authenticated;
 
 SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'auto-log-monthly-bills';
 SELECT cron.schedule('auto-log-monthly-bills', '5 16 * * *', 'SELECT public.auto_log_bills()'); -- 16:05 UTC
+
+-- --------------------------------------------------------
+-- 6. /api/ingest: token lookup and rate-limit count in one call
+-- --------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.ingest_check(p_token_hash text)
+ RETURNS TABLE(tok_id uuid, owner_id uuid, is_revoked boolean, sent_this_minute integer, sent_today integer)
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  tok      public.api_tokens;
+  this_min timestamptz := date_trunc('minute', now());
+  today    date := (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date;
+  usage    public.api_token_usage;
+BEGIN
+  SELECT * INTO tok FROM public.api_tokens t WHERE t.token_hash = p_token_hash;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+  IF tok.revoked_at IS NOT NULL THEN
+    RETURN QUERY SELECT tok.id, tok.user_id, true, 0, 0;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.api_token_usage AS u (token_id, minute_start, minute_count, day, day_count)
+  VALUES (tok.id, this_min, 1, today, 1)
+  ON CONFLICT (token_id) DO UPDATE SET
+    minute_count = CASE WHEN u.minute_start = this_min THEN u.minute_count + 1 ELSE 1 END,
+    minute_start = this_min,
+    day_count    = CASE WHEN u.day = today THEN u.day_count + 1 ELSE 1 END,
+    day          = today
+  RETURNING u.* INTO usage;
+
+  UPDATE public.api_tokens SET last_used_at = now() WHERE id = tok.id;
+  RETURN QUERY SELECT tok.id, tok.user_id, false, usage.minute_count, usage.day_count;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.ingest_check(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ingest_check(text) TO service_role;
 
 -- Check: every table should show rls = true.
 SELECT relname AS table_name, relrowsecurity AS rls

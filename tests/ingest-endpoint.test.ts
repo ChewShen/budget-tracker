@@ -9,6 +9,10 @@ type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 let noReferenceColumn = false; // as before 2026-10-03_inbox_reference.sql
 let inboxBroken = false; // every Inbox insert fails
+let noRateLimit = false; // as before 2026-12-05_ingest_rate_limit.sql: no ingest_check function
+let dbCalls = 0; // queries and function calls made, to check what's refused before the database
+// ingest_check's counts per token id, as api_token_usage keeps them.
+let usage: Record<string, { minute: number; minuteCount: number; day: string; dayCount: number }> = {};
 
 class Query implements PromiseLike<{ data: unknown; error: unknown; count?: number }> {
   private filters: ((r: Row) => boolean)[] = [];
@@ -76,8 +80,31 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
   }
 }
 
+// public.ingest_check from the migration: finds the token, counts this send unless it's revoked.
+function ingestCheck({ p_token_hash }: { p_token_hash: string }) {
+  if (noRateLimit) return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+  const tok = (tables.api_tokens || []).find((t) => t.token_hash === p_token_hash);
+  if (!tok) return { data: [], error: null };
+  const row = (sent: [number, number]) => [
+    { tok_id: tok.id, owner_id: tok.user_id, is_revoked: Boolean(tok.revoked_at), sent_this_minute: sent[0], sent_today: sent[1] },
+  ];
+  if (tok.revoked_at) return { data: row([0, 0]), error: null };
+  const minute = Math.floor(Date.now() / 60_000);
+  const day = "2026-10-03";
+  const u = (usage[tok.id as string] ||= { minute, minuteCount: 0, day, dayCount: 0 });
+  u.minuteCount = u.minute === minute ? u.minuteCount + 1 : 1;
+  u.minute = minute;
+  u.dayCount = u.day === day ? u.dayCount + 1 : 1;
+  u.day = day;
+  tok.last_used_at = new Date().toISOString();
+  return { data: row([u.minuteCount, u.dayCount]), error: null };
+}
+
 vi.mock("@/lib/push-server", () => ({
-  createAdminClient: () => ({ from: (table: string) => new Query(table) }),
+  createAdminClient: () => ({
+    from: (table: string) => (dbCalls++, new Query(table)),
+    rpc: async (fn: string, args: { p_token_hash: string }) => (dbCalls++, fn === "ingest_check" ? ingestCheck(args) : { data: null, error: { code: "PGRST202" } }),
+  }),
   todayInMalaysia: () => "2026-10-03",
 }));
 
@@ -115,6 +142,9 @@ beforeEach(() => {
   for (const k of Object.keys(tables)) delete tables[k];
   noReferenceColumn = false;
   inboxBroken = false;
+  noRateLimit = false;
+  dbCalls = 0;
+  usage = {};
   tables.api_tokens = [
     { id: "t1", user_id: USER, token_hash: hash(TOKEN), revoked_at: null },
     { id: "t2", user_id: USER, token_hash: hash(REVOKED), revoked_at: "2026-10-01T00:00:00Z" },
@@ -161,6 +191,78 @@ describe("tokens", () => {
     expect(res.error).toContain("It's 8 characters; a token has 46");
     const full = await send({ text: RECEIPT }, { "x-api-token": `bt_${"Z".repeat(43)}` });
     expect(full.error).not.toContain("characters");
+  });
+});
+
+describe("rate limit", () => {
+  it("refuses something that isn't shaped like a token without asking the database", async () => {
+    const res = await send({ text: RECEIPT }, { "x-api-token": "not a token" });
+    expect(res.status).toBe(401);
+    expect(res.error).toContain("Token not recognised");
+    expect(dbCalls).toBe(0);
+  });
+
+  it("refuses a body that says it's too big before reading it or asking the database", async () => {
+    const res = await POST(
+      new NextRequest("https://example.com/api/ingest", {
+        method: "POST",
+        headers: { "content-type": "text/plain", "x-api-token": TOKEN, "content-length": "100000" },
+        body: "x",
+      })
+    );
+    expect(res.status).toBe(413);
+    expect(dbCalls).toBe(0);
+  });
+
+  it("refuses the 31st send in a minute, saying how long to wait", async () => {
+    usage.t1 = { minute: Math.floor(Date.now() / 60_000), minuteCount: 30, day: "2026-10-03", dayCount: 30 };
+    const res = await POST(
+      new NextRequest("https://example.com/api/ingest", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-token": TOKEN },
+        body: JSON.stringify({ text: RECEIPT }),
+      })
+    );
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(Number(res.headers.get("retry-after"))).toBeLessThanOrEqual(60);
+    expect((await res.json()).message).toBe("Not added: Too many sends this minute (the limit is 30). Wait a minute and try again.");
+    expect(tables.inbox_items ?? []).toHaveLength(0);
+  });
+
+  it("starts counting again the next minute", async () => {
+    usage.t1 = { minute: Math.floor(Date.now() / 60_000) - 1, minuteCount: 30, day: "2026-10-03", dayCount: 30 };
+    expect((await send({ text: RECEIPT })).ok).toBe(true);
+  });
+
+  it("refuses past the daily limit until midnight in Malaysia", async () => {
+    usage.t1 = { minute: Math.floor(Date.now() / 60_000) - 1, minuteCount: 1, day: "2026-10-03", dayCount: 300 };
+    const res = await send({ text: RECEIPT });
+    expect(res.status).toBe(429);
+    expect(res.message).toBe("Not added: Too many sends today (the limit is 300). It starts again at midnight.");
+  });
+
+  it("counts repeats too, so an automation stuck in a loop is stopped", async () => {
+    for (let i = 0; i < 30; i++) await send({ text: RECEIPT }); // 1 added, 29 skipped as repeats
+    expect(tables.inbox_items).toHaveLength(1);
+    expect((await send({ text: RECEIPT })).status).toBe(429);
+  });
+
+  it("still refuses revoked tokens as revoked, without counting them", async () => {
+    const res = await send({ text: RECEIPT }, { "x-api-token": REVOKED });
+    expect(res.status).toBe(401);
+    expect(res.error).toContain("was revoked");
+    expect(usage.t2).toBeUndefined();
+  });
+
+  it("works as before, without a limit, until the migration is run", async () => {
+    noRateLimit = true;
+    usage.t1 = { minute: Math.floor(Date.now() / 60_000), minuteCount: 99, day: "2026-10-03", dayCount: 999 };
+    const res = await send({ text: RECEIPT });
+    expect(res.ok).toBe(true);
+    expect(tables.api_tokens[0].last_used_at).toBeTruthy();
+    expect((await send({ text: RECEIPT }, { "x-api-token": REVOKED })).error).toContain("was revoked");
+    expect((await send({ text: RECEIPT }, { "x-api-token": `bt_${"Z".repeat(43)}` })).error).toContain("Token not recognised");
   });
 });
 
