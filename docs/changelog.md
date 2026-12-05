@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Planned
+- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
+- [ ] Configure custom domain (optional).
+
+---
+
+## [0.30.0] - 2026-12-06
+
 ### Added
 - **Statement import, first steps:**
   - **Read a statement** (Settings → Alerts & automation): opens a PDF statement, with its password if it has one. The file stays on the device.
@@ -16,16 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Matching statement lines to what's logged (`src/lib/reconcile.ts`): by reference, then amount and date (cards can post a few days late), shop name, and the account that paid. Each expense matches one line at most. Money in, transfers between your own accounts and lines imported before are set aside.
   - **Importing a TnG statement**: each line is compared with your expenses and the Inbox and marked Logged, In Inbox, Not logged, Check (same amount a few days apart) or Different amount. "To look at" lists only those that need you: send a line to the Inbox, skip it, or say it's the same expense. Importing sends the chosen lines to the Inbox (as "Statement" items, with no meal guessed, since a statement has no time) and remembers every line, so importing the same statement again adds nothing. A line whose Inbox item you dismissed, or whose expense you deleted, comes back next time (marked "removed since the last import", starting on Skip). A line you skipped shows as Skipped when you import again, and can still be sent to the Inbox.
 
+### Security
 - **A rate limit on the Shortcut endpoint** (`/api/ingest`): each token can send 30 times a minute and 300 times a day. Past that the Shortcut says "Too many sends this minute" (or today) and when to try again (`Retry-After`). Repeats that are skipped count too, so an automation stuck in a loop is stopped. Text that isn't shaped like a token, and bodies that say they're too big, are refused before any database query.
 - **Security headers** on every page: other sites can't show the app in a frame, files only run as their stated type, other sites see only the domain as the referrer, and camera, microphone and location are turned off.
 
 ### Database
 - `2026-12-05_ingest_rate_limit.sql`: `api_token_usage` (each token's sends this minute and today, server-only) and `ingest_check`, which looks a token up and counts the send in one call. Until it's run, the endpoint works as before without the limit.
 - `2026-11-29_statement_import.sql`: `statement_lines` (lines already imported, so the same statement never adds anything twice), and the account that paid on expenses and Inbox items, plus a reference and source on expenses. **Run it before importing a statement**: the import page asks for it until then.
-
-### Planned
-- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
-- [ ] Configure custom domain (optional).
 
 ---
 
