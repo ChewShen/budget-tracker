@@ -101,6 +101,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 
 ### Server secrets stay server-side
 - `SUPABASE_SERVICE_ROLE_KEY` (bypasses RLS), `VAPID_PRIVATE_KEY` and `CRON_SECRET` are only read in `src/lib/push-server.ts` and the API routes, and are never `NEXT_PUBLIC_`. Because the service role bypasses RLS, the reminder job filters every query for a person's data (expenses, bills, budgets, goals, devices) by `user_id`. Categories and tags are the exception: they're only looked up by id from that person's own rows, which also keeps the job working on databases from before the multi-user migration.
+- **Security headers, a light set** (2026-12-06, `next.config.ts`): `frame-ancestors 'none'` (no clickjacking), `object-src 'none'`, `base-uri 'self'`, `nosniff`, `Referrer-Policy` and a `Permissions-Policy` turning off camera, microphone and location. No script, style or connection rules: Next.js writes inline scripts into every page, so a script CSP needs a per-request nonce from the middleware, which was judged too complex for now (see the roadmap). React's escaping is what stops injected scripts today.
 - **`NEXT_PUBLIC_` values are baked in at build time:** The public VAPID key is copied into the JavaScript when the app is built, so changing it needs a redeploy (or a dev-server restart locally), unlike server-only variables.
 
 ---
