@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Browser tests** (Playwright, `npm run e2e`, and a CI job on every push): adding an expense, editing, deleting and Undo, editing a monthly bill and logging the unpaid ones, and recording a month's savings balances, clicked through in demo mode on a phone-sized screen. No database or secrets needed. The Inbox isn't covered yet (demo mode has none).
+
 ### Fixed
 - **Nightly reminders** load only that person's categories and tags, not every account's (the service role sees all of them). Databases from before the multi-user migration still work.
 - **README**: the test count (211) and what the tests cover.
