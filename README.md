@@ -41,10 +41,11 @@ Guest mode never touches the database and stores nothing in your browser, so **n
 What's behind the screens, in short (details and reasons in [`docs/decisions.md`](docs/decisions.md)):
 
 - **Privacy enforced by the database, and tested.** Every table has owner-only Row-Level Security, and an expense, bill, budget or rule can only point at your own categories, tags, goals and accounts. CI rebuilds the whole database from the migrations on a real Postgres ([PGlite](https://pglite.dev)), runs them all twice, and signs in as two accounts to prove neither can see, change or point at the other's data. It also checks that the one-file fresh install (`scripts/schema.sql`) builds exactly the same database.
-- **213 automated tests** ([Vitest](https://vitest.dev)) in a few seconds: money and date logic (forecast, budgets, instalments by amount, reminders), the receipt and statement readers, the Shortcut endpoint with its rate limit, and the database. GitHub Actions runs them with type-check, lint and a production build on every push and PR.
+- **228 automated tests** ([Vitest](https://vitest.dev)) in a few seconds: money and date logic (forecast, budgets, instalments by amount, reminders), the receipt and statement readers, the Shortcut endpoint with its rate limit, the MCP server, and the database. GitHub Actions runs them with type-check, lint and a production build on every push and PR.
 - **Backups that are proven to restore.** A weekly GitHub Actions job dumps the database and encrypts it with [age](https://age-encryption.org) before upload (the repo is public); CI backs up a sample database and restores it into an empty Postgres 17 on every push, comparing what came back.
 - **Browser tests** ([Playwright](https://playwright.dev)) click through adding, editing and undoing an expense, editing and logging a bill, and recording savings balances, in demo mode on a phone-sized screen, on every push.
 - **Automation without bank access.** Malaysian banks don't offer third-party linking, so an iPhone Shortcut reads the payment screen on the phone and sends only the text. One rule-based reader (no AI, nothing sent to third parties) handles TnG, banking apps and shop apps, grown from real receipts, each kept as a test with made-up details.
+- **Ask Claude about your budget (MCP).** A local, read-only [MCP](https://modelcontextprotocol.io) server with eight tools (month summary, expenses, compare with usual, bills, budgets, savings and net worth, goals, Inbox) that reuse the app's own logic, so answers match the screens. It runs on the demo data by default; your account is opt-in and read as you under RLS. See [`docs/mcp.md`](docs/mcp.md).
 - **Background jobs that report back.** Nightly reminders (Vercel Cron + Web Push), bill auto-add (`pg_cron`) and backups log each run; the app warns when one fails or stops.
 - **Free to run:** Vercel, Supabase and GitHub free plans.
 
@@ -161,6 +162,7 @@ budget-tracker/
 │   ├── lib/                    # Logic with no UI: formulas, bills, budgets, ingest, …
 │   │   └── supabase/           # Browser client and config
 │   └── middleware.ts           # Refreshes the session; signed-out → /login
+├── mcp/                        # Read-only MCP server for Claude: tools, data loading (docs/mcp.md)
 ├── public/
 │   ├── sw.js                   # Service worker: push notifications, icon badge
 │   ├── manifest.json           # PWA install settings
@@ -173,6 +175,7 @@ budget-tracker/
 ├── tests/
 │   ├── db/                     # Schema, RLS and migrations replayed on PGlite
 │   ├── backup/                 # Backup → restore round trip (CI)
+│   ├── mcp/                    # MCP tools on the demo data, and the server over stdio
 │   └── *.test.ts               # Formulas, receipt reading, ingest, inbox, job health
 ├── docs/
 │   ├── architecture/           # Diagrams (SVG + index.html) and their generator
@@ -239,6 +242,8 @@ npm run lint        # ESLint (flat config in eslint.config.mjs)
 npm test            # All tests (Vitest): logic, receipt reading, /api/ingest, database + RLS
 npm run test:watch  # Re-run tests as you edit
 npm run build       # Build optimized Next.js production bundle
+npm run e2e         # Browser tests (Playwright) on a production build, in demo mode
+npm run mcp         # The MCP server for Claude, on the demo data (see docs/mcp.md)
 ```
 
 ### 5. Reminders (optional)

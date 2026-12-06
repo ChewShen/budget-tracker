@@ -11,9 +11,8 @@ import { MonthSelector } from "@/components/month-selector";
 import { KpiCards } from "@/components/kpi-cards";
 import { SpendHero } from "@/components/spend-hero";
 import { SalaryEngine } from "@/components/salary-engine";
-import { RecurringSentinel, type BillStatus } from "@/components/recurring-sentinel";
-import { canAutoLog } from "@/lib/bills";
-import { billActiveIn, planShortfall } from "@/lib/instalments";
+import { RecurringSentinel } from "@/components/recurring-sentinel";
+import { billRowsFor } from "@/lib/bills";
 import { categoryLabel } from "@/lib/categories";
 import { foodCategory } from "@/lib/roles";
 import { formatCurrency } from "@/lib/utils";
@@ -148,67 +147,12 @@ export default function DashboardPage() {
     value: Math.round(value * 100) / 100,
   }));
 
-  // 7. Monthly bills: matched by tag id, so renaming a tag doesn't break them.
+  // 7. Monthly bills: where each one stands this month.
   const billTagIds = new Set(bills.map((b) => b.tag_id));
   const daysInSelectedMonth = getDaysInMonth(monthDate);
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const currentMonthStr = todayStr.slice(0, 7);
-  const loggedTagIds = new Set(monthTransactions.map((t) => t.tag_id));
-  const dayStr = (day: number) =>
-    `${selectedMonth}-${String(Math.min(day, daysInSelectedMonth)).padStart(2, "0")}`;
-
-  // Instalment plans only count in their own months, so the forecast, budgets and this list
-  // include a plan's payment from its first month to its last, and not after.
-  const billRows = bills
-    .filter((b) => b.is_active && billActiveIn(b, selectedMonth))
-    .flatMap((bill) => {
-      const tag = tags.find((t) => t.id === bill.tag_id);
-      if (!tag) return [];
-      // Plans count what's been paid by this month (paid ahead or off = done); other bills, a
-      // payment logged this month.
-      const short = planShortfall(bill, transactions, selectedMonth);
-      const isLogged = short !== null ? short <= 0 : loggedTagIds.has(tag.id);
-      const dueDate = bill.due_day ? dayStr(bill.due_day) : null;
-      const daysLeft = dueDate
-        ? Math.round((new Date(dueDate + "T00:00:00").getTime() - new Date(todayStr + "T00:00:00").getTime()) / 86400000)
-        : null;
-
-      // Auto bills are added by the daily job (or on open in local-only mode), so they aren't "due".
-      const isAuto = Boolean(bill.auto_log && canAutoLog(bill));
-
-      let status: BillStatus = "missing";
-      if (isLogged) status = "logged";
-      else if (isAuto && selectedMonth >= currentMonthStr)
-        status = selectedMonth > currentMonthStr || (daysLeft ?? 0) > 0 ? "auto" : "auto-pending";
-      else if (selectedMonth > currentMonthStr) status = "upcoming";
-      else if (selectedMonth === currentMonthStr) {
-        if (daysLeft === null) status = "missing";
-        else if (daysLeft < 0) status = "overdue";
-        else if (daysLeft <= 3) status = "due-soon";
-        else status = "upcoming";
-      }
-
-      // What "Log missing bills" would enter: expected amount, else the last payment.
-      const last = transactions
-        .filter((t) => t.tag_id === tag.id && t.date < `${selectedMonth}-01`)
-        .sort((a, b) => b.date.localeCompare(a.date))[0];
-      const amount = short ?? bill.expected_amount ?? last?.amount ?? null;
-      const rawDate = dueDate ?? (last ? dayStr(Number(last.date.slice(8, 10))) : null) ?? todayStr;
-      return [
-        {
-          id: bill.id,
-          tag_id: tag.id,
-          category_id: tag.category_id,
-          tag_name: tag.name,
-          status,
-          daysLeft,
-          dueDate,
-          amount,
-          date: rawDate > todayStr ? todayStr : rawDate,
-        },
-      ];
-    })
-    .sort((a, b) => a.tag_name.localeCompare(b.tag_name));
+  const billRows = billRowsFor({ bills, tags, transactions, month: selectedMonth, today: todayStr });
 
   // Don't offer to log bills into a future month, or ones with no known amount.
   const loggableBills =

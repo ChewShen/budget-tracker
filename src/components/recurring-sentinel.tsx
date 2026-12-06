@@ -6,7 +6,9 @@ import { format, parseISO } from "date-fns";
 import { AlertCircle, Check, CircleDashed, Clock, Repeat } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
-export type BillStatus = "logged" | "overdue" | "due-soon" | "upcoming" | "missing" | "auto" | "auto-pending";
+import type { BillStatus } from "@/lib/bills";
+
+export type { BillStatus };
 
 const formatDay = (date: string) => format(parseISO(date), "d MMM");
 
