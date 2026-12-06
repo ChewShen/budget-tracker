@@ -25,9 +25,10 @@ Then just open the app each day: Overview shows where your month is heading.
 9. [Savings](#9-savings)
 10. [Reminders](#10-reminders)
 11. [Automation and the Inbox](#11-automation-and-the-inbox)
-12. [Transactions, export and backup](#12-transactions-export-and-backup)
-13. [Your data and privacy](#13-your-data-and-privacy)
-14. [Troubleshooting](#14-troubleshooting)
+12. [Ask Claude about your budget (optional)](#12-ask-claude-about-your-budget-optional)
+13. [Transactions, export and backup](#13-transactions-export-and-backup)
+14. [Your data and privacy](#14-your-data-and-privacy)
+15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
@@ -269,7 +270,53 @@ A token can only **add** items to *your* Inbox; it can't read anything. If you l
 
 ---
 
-## 12. Transactions, export and backup
+## 12. Ask Claude about your budget (optional)
+
+Instead of looking through the screens, you can ask Claude (the AI assistant) questions about your money in plain words, and it answers from your budget: "How much did I spend on Grab last month?", "Which bills haven't I paid?", "Am I on track for the Japan trip?".
+
+It works through a small add-on (an **MCP server**) that runs on the computer where the app's project is. Setting it up is a one-off job for whoever runs the app: see [`docs/mcp.md`](mcp.md).
+
+### Where it works
+
+| | |
+|---|---|
+| **Claude Code** or the **Claude Desktop app**, on that computer | Yes |
+| The **claude.ai website** or the **Claude phone app** | Not yet. They can only use add-ons on the internet, and this one stays on the computer on purpose |
+
+It starts on the **demo data** (the same made-up numbers as "Try the demo"). Answering from **your own** account is a switch that whoever runs it turns on; each answer says which it used (`demo` or `account`).
+
+### What you can ask
+
+You don't need to name the tools: ask normally and Claude picks the right one. Months default to this month (savings to the last month you recorded), so say the month when you mean another one.
+
+| Ask about | For example | What comes back |
+|---|---|---|
+| **Your month** | "How's December going?" · "Give me a summary of November" | Spent so far, where the month is heading (on pace for), take-home left after spending, top categories, budgets over or at risk, and the same highlights as Overview |
+| **Specific spending** | "How much did I spend on coffee in November?" · "Show my Grab rides this month" · "Anything over RM 200 since October?" | The matching expenses, newest first, with how many and the total |
+| **What's unusual** | "What am I spending more on than usual?" | Each category against its average of the last 3 months (scaled to how far through the month you are), biggest changes first |
+| **Monthly bills** | "Which bills haven't I logged?" · "How much is left on my phone plan?" | Each bill: logged, overdue, due soon, upcoming or added automatically, with its due date and amount; each instalment plan's payments made and what's still owed |
+| **Budgets** | "Am I going over any budgets?" | Each budgeted category's limit, spent, where it's heading by month end, and ok / at risk / over |
+| **Savings** | "What's my net worth?" · "How many months would my emergency fund last?" | Balances per account, net worth (and after what's owed on plans), the emergency fund (months covered, target, when you'd reach it) and the trend |
+| **Goals** | "When will I have enough for the iPhone?" | Each goal's price after trade-in and discounts, saved, what's left, what's needed per month for its date, and when it's ready at your pace |
+| **Inbox** | "What's waiting in my Inbox?" | Payments waiting to be confirmed, with the suggested category |
+
+It can combine them: "Compare my food spending with usual and tell me if I'll stay within the Food budget."
+
+### Good to know
+
+- **It can only read.** It can't add, change or delete anything, not even confirm an Inbox item. Do those in the app.
+- **The numbers are the app's numbers.** It uses the same calculations as the screens, so if an answer looks wrong, the app shows the same; fix the data in the app (a wrong category, a missing bill).
+- **Names are matched loosely.** "coffee", "Coffee" and "cof" all find the Coffee tag; shop names are found in expense notes.
+- **New expenses show up within a minute** (it re-reads your data at most once a minute).
+- **Amounts are in RM**, and "this month" follows Malaysian time.
+
+### Privacy
+
+The app itself sends your data to no one. Asking Claude is different: **what you ask about, and the numbers in the answers, go to Claude** (made by Anthropic) like anything else you type in a chat. That's why it starts on demo data and only reads your account when switched on. It signs in as you, so it can only ever see your own data, the same as the app.
+
+---
+
+## 13. Transactions, export and backup
 
 **Activity** (Transactions) lists every expense grouped by day, newest first, 50 at a time (**Show 50 more**). Search by tag or note, filter by category, or switch between this month and all months. Day totals always include the whole day. Tap an expense to change or delete it; tap **+** on a day to add an expense on that date.
 
@@ -280,17 +327,18 @@ A token can only **add** items to *your* Inbox; it can't read anything. If you l
 
 ---
 
-## 13. Your data and privacy
+## 14. Your data and privacy
 
 - You only ever see your own data, and nobody else using the app can see yours. This is enforced by the database itself, not just the app.
 - The person who runs the app (the database owner) can technically see all data, as with most apps. If you want your account and everything in it removed, ask them: deleting an account deletes all of its data.
 - Guest mode uses made-up data and never touches the database.
 - Automation tokens are stored only as a fingerprint (hash) and can be revoked.
+- Asking Claude about your budget is optional and off your real data unless it's switched on; when it is, what you ask about goes to Claude. See [Ask Claude](#12-ask-claude-about-your-budget-optional).
 - The whole database is backed up every week, encrypted so only the person who runs the app can open it (if they've set it up; Settings → Account → Background jobs shows the last backup).
 
 ---
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 **The app still shows the old version after an update.** Close the home-screen app completely (swipe it away) and open it again. Settings shows the version.
 
@@ -310,5 +358,7 @@ A token can only **add** items to *your* Inbox; it can't read anything. If you l
 **The Inbox got the amount or merchant wrong.** Fix it before adding; tap **original** to see what was read. Payment screens differ, and parsing improves over time.
 
 **Overview says a background job failed or "hasn't run when expected".** Open **Settings → Account → Background jobs**: it shows which one (nightly reminders, auto-add bills, database backup), when it last worked, and the error. Tell whoever runs the app; README → Reminders and README → Backups say how to fix each. "Shortcut payments couldn't be saved" means a double-tap reached the app but wasn't saved: double-tap the receipt again.
+
+**Claude says it can't find the budget tools, or answers from the demo.** The add-on runs only in Claude Code or the Claude Desktop app on the computer it's set up on, and Claude needs restarting after a change. `"data_source": "demo"` in an answer means it isn't switched to your account; see [`docs/mcp.md`](mcp.md) → Your own data.
 
 **Something's missing from my totals.** Check the month at the top of Overview, and whether the expense was saved (a failed save shows a **Retry** message). Activity → all months, then search, will find it.
