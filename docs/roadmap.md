@@ -10,10 +10,10 @@ When one is picked up, move it to `docs/changelog.md` under the version that shi
 New features are paused while the current app is made sturdier, in this order:
 1. ~~**Data safety**: weekly encrypted backups with a tested restore, and background job health in the app~~ (v0.24.0).
 2. ~~**Known rough edges**: bank-app receipt labels ("Payee Name" read as "Name", "Beneficiary Name", "Transfer Successful"), the goal-ownership gap on money set aside, the bill form's save button that can stay greyed out, and the `npm audit` warnings~~ (v0.24.1; the audit warnings are dev-only, see decisions).
-3. ~~**Browser tests (Playwright)** in CI: add an expense, record balances, edit a bill~~ (unreleased: `e2e/`, in demo mode). Still to do: **confirm an Inbox item**, which demo mode doesn't have (the Inbox needs an account), so it needs a real Supabase in CI or faked Supabase responses in the browser. Its logic is unit-tested in `tests/inbox.test.ts` meanwhile.
+3. ~~**Browser tests (Playwright)** in CI: add an expense, record balances, edit a bill~~ (v0.30.1: `e2e/`, in demo mode). Still to do: **confirm an Inbox item**, which demo mode doesn't have (the Inbox needs an account), so it needs a real Supabase in CI or faked Supabase responses in the browser. Its logic is unit-tested in `tests/inbox.test.ts` meanwhile.
 4. **Shortcut endpoint hardening**: ~~a rate limit per token~~ (v0.30.0, `2026-12-05_ingest_rate_limit.sql`); ~~security headers~~ (v0.30.0: a light set, no script rules); optionally a per-IP rule in the Vercel firewall.
    - **Later, if wanted: a full CSP for scripts.** Blocks injected scripts as a second wall behind React's escaping. Considered 2026-12-06 and put off as too complex for now: Next.js writes inline scripts into every page, so it needs a nonce from the middleware (pages then render per request instead of prebuilt), the theme script in `layout.tsx` takes the nonce, and it should run as Report-Only with a `/api/csp-report` route for a few days before enforcing.
-5. **Clean-up**: ~~Recharts v3~~ (unreleased); Tailwind 4 (also clears the dev-only `braces` audit warning); check the August 2026 imported balances, then drop the `monthly_savings` backup table.
+5. **Clean-up**: ~~Recharts v3~~ (v0.30.1); Tailwind 4; check the August 2026 imported balances, then drop the `monthly_savings` backup table.
 
 ## Paused new features (agreed order; tests shipped in v0.22.0, shops it remembers in v0.23.0)
 

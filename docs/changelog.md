@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Planned
+- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
+- [ ] Configure custom domain (optional).
+
+---
+
+## [0.30.1] - 2026-12-06
+
 ### Added
 - **Browser tests** (Playwright, `npm run e2e`, and a CI job on every push): adding an expense, editing, deleting and Undo, editing a monthly bill and logging the unpaid ones, and recording a month's savings balances, clicked through in demo mode on a phone-sized screen. No database or secrets needed. The Inbox isn't covered yet (demo mode has none).
 
@@ -22,12 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - **Next.js 15.5.29** (from 15.5.26), with patched `sharp` and `source-map-js`: fixes the advisories up to the November 2026 Next.js security release, among them a critical remote code execution in image optimization with SVG files (the app doesn't use `next/image`) and a denial of service through Server Actions. `eslint-config-next` follows to 15.5.29.
 - **Dev tools** (`cross-spawn`, `minimatch`, `postcss-selector-parser`, `vite`) updated to patched versions; they don't ship in the app. `npm audit` finds nothing.
-
-### Planned
-- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
-- [ ] Configure custom domain (optional).
-
----
 
 ## [0.30.0] - 2026-12-06
 
