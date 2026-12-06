@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nightly reminders** load only that person's categories and tags, not every account's (the service role sees all of them). Databases from before the multi-user migration still work.
 - **README**: the test count (211) and what the tests cover.
 
+### Security
+- **Next.js 15.5.29** (from 15.5.26), with patched `sharp` and `source-map-js`: fixes the advisories up to the November 2026 Next.js security release, among them a critical remote code execution in image optimization with SVG files (the app doesn't use `next/image`) and a denial of service through Server Actions. `eslint-config-next` follows to 15.5.29.
+- **Dev tools** (`cross-spawn`, `minimatch`, `postcss-selector-parser`, `vite`) updated to patched versions; they don't ship in the app. `npm audit` finds nothing.
+
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
 - [ ] Configure custom domain (optional).
