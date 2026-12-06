@@ -10,7 +10,8 @@
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "mcp": "tsx mcp/server.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
     "@eslint/eslintrc": "^3.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.8",
@@ -40,8 +42,10 @@
     "eslint-config-next": "15.5.29",
     "postcss": "^8.5.2",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "next": {
