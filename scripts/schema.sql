@@ -78,20 +78,6 @@ CREATE TABLE public.transactions (
   account     text CONSTRAINT transactions_account_check CHECK (account IS NULL OR account ~ '^[a-z][a-z0-9_-]{0,19}$') -- which account paid
 );
 
--- Old fixed-column savings snapshots (the spreadsheet import writes here; savings_accounts replaced it).
-CREATE TABLE public.monthly_savings (
-  id            uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id       uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users ON DELETE CASCADE,
-  month         date NOT NULL, -- YYYY-MM-01
-  main_checking numeric(12, 2) DEFAULT 0.00,
-  gx_bank       numeric(12, 2) DEFAULT 0.00,
-  gx_rate       numeric(5, 4) DEFAULT 0.0355,
-  ryt_bank      numeric(12, 2) DEFAULT 0.00,
-  ryt_rate      numeric(5, 4) DEFAULT 0.0000,
-  epf_locked    numeric(12, 2) DEFAULT 0.00,
-  CONSTRAINT monthly_savings_user_id_month_key UNIQUE (user_id, month)
-);
-
 CREATE TABLE public.goals (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id          uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users ON DELETE CASCADE,
@@ -313,7 +299,6 @@ ALTER TABLE public.user_profiles      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tags               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions       ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.monthly_savings    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.goals              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.goal_contributions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.recurring_sentinel ENABLE ROW LEVEL SECURITY;
@@ -346,9 +331,6 @@ CREATE POLICY "Owner manages transactions" ON public.transactions FOR ALL TO aut
   WITH CHECK (user_id = auth.uid()
     AND EXISTS (SELECT 1 FROM categories c WHERE c.id = transactions.category_id AND c.user_id = auth.uid())
     AND EXISTS (SELECT 1 FROM tags t WHERE t.id = transactions.tag_id AND t.user_id = auth.uid()));
-
-CREATE POLICY "Owner manages savings" ON public.monthly_savings FOR ALL TO authenticated
-  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
 CREATE POLICY "Owner manages goals" ON public.goals FOR ALL TO authenticated
   USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());

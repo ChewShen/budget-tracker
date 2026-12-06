@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **The old `monthly_savings` table**, the fixed-column savings (Main checking / GXBank / RYT / EPF) kept as a backup since savings became accounts in v0.15. The app hasn't read it since; the history is in savings accounts. Weekly backups taken before the drop still hold it.
+
+### Database
+- `2026-12-06_drop_monthly_savings.sql`: drops `monthly_savings`. It refuses, changing nothing, if someone's savings there were never copied into savings accounts. `2026-09-30_savings_accounts.sql` still re-runs without it (its before/after check against the old table is gone).
+
 ### Planned
 - See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
 - [ ] Configure custom domain (optional).

@@ -13,7 +13,7 @@ New features are paused while the current app is made sturdier, in this order:
 3. ~~**Browser tests (Playwright)** in CI: add an expense, record balances, edit a bill~~ (v0.30.1: `e2e/`, in demo mode). Still to do: **confirm an Inbox item**, which demo mode doesn't have (the Inbox needs an account), so it needs a real Supabase in CI or faked Supabase responses in the browser. Its logic is unit-tested in `tests/inbox.test.ts` meanwhile.
 4. **Shortcut endpoint hardening**: ~~a rate limit per token~~ (v0.30.0, `2026-12-05_ingest_rate_limit.sql`); ~~security headers~~ (v0.30.0: a light set, no script rules); optionally a per-IP rule in the Vercel firewall.
    - **Later, if wanted: a full CSP for scripts.** Blocks injected scripts as a second wall behind React's escaping. Considered 2026-12-06 and put off as too complex for now: Next.js writes inline scripts into every page, so it needs a nonce from the middleware (pages then render per request instead of prebuilt), the theme script in `layout.tsx` takes the nonce, and it should run as Report-Only with a `/api/csp-report` route for a few days before enforcing.
-5. **Clean-up**: ~~Recharts v3~~ (v0.30.1); Tailwind 4; check the August 2026 imported balances, then drop the `monthly_savings` backup table.
+5. **Clean-up**: ~~Recharts v3~~ (v0.30.1); Tailwind 4; ~~drop the `monthly_savings` backup table~~ (unreleased, `2026-12-06_drop_monthly_savings.sql`); check the August 2026 imported balances in the app (the weekly backups from before the drop still hold the original import).
 
 ## Paused new features (agreed order; tests shipped in v0.22.0, shops it remembers in v0.23.0)
 
@@ -53,7 +53,6 @@ New features are paused while the current app is made sturdier, in this order:
 - **Keep real data out of git**: `*.xlsm`, `*.xlsx`, `scripts/seed_data.sql` and `private/` are gitignored, and local git hooks (pre-commit, commit-msg, pre-push, using a gitignored list in `private/guard/`) block commits and pushes containing real personal data. Hooks live only in `.git/hooks`: when cloning elsewhere, copy `private/` and reinstall them. The earlier private repository (with the original, unscrubbed history) is archived and no longer used.
 
 - Check August 2026 balances from the Excel import (Main checking RM 0, EPF RM 10 look wrong).
-- Once the new savings accounts look right, `monthly_savings` (kept as a backup by `2026-09-30_savings_accounts.sql`) can be dropped.
 
 ## Later, bigger
 
