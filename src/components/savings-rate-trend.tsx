@@ -1,7 +1,7 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarRectangleItem } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface RatePoint {
@@ -72,7 +72,7 @@ export function SavingsRateTrend({ data, target, selectedMonth, onSelectMonth }:
 
       <div className="mt-5 h-44 w-full" aria-label="Savings rate by month">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
             <XAxis
               dataKey="month"
               tickFormatter={(m: string) => label(m, "MMM")}
@@ -82,7 +82,7 @@ export function SavingsRateTrend({ data, target, selectedMonth, onSelectMonth }:
               height={20}
             />
             <YAxis hide domain={[min, max * 1.1]} />
-            <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", radius: 4 }} content={<RateTooltip target={target} />} />
+            <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", stroke: "none", radius: 4 }} content={<RateTooltip target={target} />} />
             <ReferenceLine y={0} stroke="hsl(var(--border))" />
             <ReferenceLine
               y={target}
@@ -96,7 +96,7 @@ export function SavingsRateTrend({ data, target, selectedMonth, onSelectMonth }:
               radius={[4, 4, 4, 4]}
               isAnimationActive={false}
               className="cursor-pointer"
-              onClick={(p: { month?: string }) => p.month && onSelectMonth(p.month)}
+              onClick={(bar: BarRectangleItem) => bar.payload?.month && onSelectMonth(bar.payload.month)}
             >
               {data.map((d) => (
                 <Cell

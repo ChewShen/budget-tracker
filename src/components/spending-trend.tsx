@@ -1,7 +1,7 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, type BarRectangleItem } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface TrendPoint {
@@ -35,7 +35,8 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: { paylo
 }
 
 export function SpendingTrend({ data, average, selectedMonth, onSelectMonth }: SpendingTrendProps) {
-  const select = (point: { month?: string }) => point.month && onSelectMonth(point.month);
+  // Recharts passes the clicked bar; its data point is the payload.
+  const select = (bar: BarRectangleItem) => bar.payload?.month && onSelectMonth(bar.payload.month);
 
   return (
     <section className="card p-5 sm:p-6">
@@ -56,7 +57,7 @@ export function SpendingTrend({ data, average, selectedMonth, onSelectMonth }: S
 
       <div className="mt-5 h-44 w-full" aria-label="Spending by month">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
             <XAxis
               dataKey="month"
               tickFormatter={(m: string) => monthLabel(m, "MMM")}
@@ -65,7 +66,7 @@ export function SpendingTrend({ data, average, selectedMonth, onSelectMonth }: S
               tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
               height={20}
             />
-            <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", radius: 4 }} content={<TrendTooltip />} />
+            <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", stroke: "none", radius: 4 }} content={<TrendTooltip />} />
             {average !== null && (
               <ReferenceLine y={average} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" strokeWidth={1} />
             )}

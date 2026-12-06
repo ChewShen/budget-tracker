@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Lock, Pencil, Plus } from "lucide-react";
 import { endOfMonth, format, parse } from "date-fns";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, type BarRectangleItem } from "recharts";
 import { useBudget } from "@/lib/budget-context";
 import { MonthSelector } from "@/components/month-selector";
 import { BalancesSheet } from "@/components/balances-sheet";
@@ -336,7 +336,7 @@ export default function SavingsPage() {
           <p className="mt-0.5 text-xs text-muted-foreground">Recorded months · tap a bar to open it</p>
           <div className="mt-5 h-44 w-full" aria-label="Net worth by month">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={history} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
+              <BarChart accessibilityLayer={false} data={history} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barCategoryGap="24%">
                 <XAxis
                   dataKey="short"
                   axisLine={false}
@@ -344,14 +344,14 @@ export default function SavingsPage() {
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                   height={20}
                 />
-                <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", radius: 4 }} content={<TrendTooltip />} />
+                <Tooltip cursor={{ fill: "hsl(var(--foreground) / 0.06)", stroke: "none", radius: 4 }} content={<TrendTooltip />} />
                 <Bar
                   dataKey="value"
                   radius={[4, 4, 4, 4]}
                   maxBarSize={56}
                   isAnimationActive={false}
                   className="cursor-pointer"
-                  onClick={(d: { month?: string }) => d.month && setSelectedMonth(d.month)}
+                  onClick={(bar: BarRectangleItem) => bar.payload?.month && setSelectedMonth(bar.payload.month)}
                 >
                   {history.map((h) => (
                     <Cell
