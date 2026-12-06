@@ -5,7 +5,7 @@
 -- ========================================================
 -- Existing balances are copied over: one account per column you've used (same names; rename
 -- them in Settings → Savings accounts) and one balance per account per recorded month.
--- monthly_savings is left as it was, as a backup; the app no longer reads it.
+-- monthly_savings is left as it was, as a backup (the app no longer reads it); 2026-12-06_drop_monthly_savings.sql drops it.
 
 -- 1. Accounts.
 CREATE TABLE IF NOT EXISTS public.savings_accounts (
@@ -63,6 +63,9 @@ DECLARE
   v_pos integer;
   v_used boolean;
 BEGIN
+  IF to_regclass('public.monthly_savings') IS NULL THEN
+    RETURN; -- dropped by 2026-12-06_drop_monthly_savings.sql, after it was copied
+  END IF;
   FOR u IN
     SELECT DISTINCT ms.user_id FROM public.monthly_savings ms
     WHERE ms.user_id IS NOT NULL
@@ -105,18 +108,11 @@ BEGIN
   END LOOP;
 END $$;
 
--- 5. Check: accounts per person, and each month's net worth before (old table) and after (new).
+-- 5. Check: accounts per person and how many months each has. (This used to compare each month's
+--    net worth with monthly_savings too; that table is gone since 2026-12-06_drop_monthly_savings.sql.)
 SELECT u.email, a.position, a.name, a.kind, count(b.id) AS months
 FROM public.savings_accounts a
 JOIN auth.users u ON u.id = a.user_id
 LEFT JOIN public.savings_balances b ON b.account_id = a.id
 GROUP BY u.email, a.position, a.name, a.kind
 ORDER BY u.email, a.position;
-
-SELECT to_char(ms.month, 'YYYY-MM') AS month,
-       COALESCE(ms.main_checking, 0) + COALESCE(ms.gx_bank, 0) + COALESCE(ms.ryt_bank, 0) + COALESCE(ms.epf_locked, 0) AS before,
-       (SELECT sum(b.balance) FROM public.savings_balances b
-        WHERE b.user_id = ms.user_id AND b.month = date_trunc('month', ms.month)::date) AS after
-FROM public.monthly_savings ms
-WHERE COALESCE(ms.main_checking, 0) + COALESCE(ms.gx_bank, 0) + COALESCE(ms.ryt_bank, 0) + COALESCE(ms.epf_locked, 0) > 0
-ORDER BY ms.user_id, ms.month;

@@ -24,7 +24,6 @@ const OWNED_TABLES: [string, string][] = [
   ["categories", "user_id"],
   ["tags", "user_id"],
   ["transactions", "user_id"],
-  ["monthly_savings", "user_id"],
   ["recurring_sentinel", "user_id"],
   ["goals", "user_id"],
   ["goal_contributions", "user_id"],
@@ -84,7 +83,7 @@ describe("migrations", () => {
   });
 
   it("gives the imported data to the first account", async () => {
-    for (const t of ["categories", "tags", "transactions", "monthly_savings"]) {
+    for (const t of ["categories", "tags", "transactions", "savings_balances"]) {
       expect(await count(db, `SELECT count(*) AS n FROM ${t} WHERE user_id IS NULL`), t).toBe(0);
       expect(await count(db, `SELECT count(*) AS n FROM ${t} WHERE user_id = $1`, [owner]), t).toBeGreaterThan(0);
     }
@@ -161,6 +160,28 @@ describe("migrations", () => {
       { month: "2026-07", total: "8000.00" },
       { month: "2026-08", total: "9000.00" },
     ]);
+  });
+
+  it("drops the old monthly_savings table once its history is in savings accounts", async () => {
+    expect(await count(db, "SELECT count(*) AS n FROM pg_class WHERE relname = 'monthly_savings'")).toBe(0);
+  });
+
+  it("won't drop monthly_savings while someone's savings there were never copied", async () => {
+    const drop = readFileSync(join(__dirname, "..", "..", "scripts/migrations/2026-12-06_drop_monthly_savings.sql"), "utf8");
+    const leftBehind = rolledBack(db, async (tx) => {
+      await tx.exec("CREATE TABLE public.monthly_savings (user_id uuid, month date, main_checking numeric, gx_bank numeric, ryt_bank numeric, epf_locked numeric)");
+      await tx.query("INSERT INTO public.monthly_savings (user_id, month, gx_bank) VALUES ($1, '2026-08-01', 500)", [friend]);
+      await tx.exec(drop);
+    });
+    await expect(leftBehind).rejects.toThrow(/never copied|no savings accounts/);
+    // Copied (the owner has savings accounts): it goes.
+    const gone = await rolledBack(db, async (tx) => {
+      await tx.exec("CREATE TABLE public.monthly_savings (user_id uuid, month date, main_checking numeric, gx_bank numeric, ryt_bank numeric, epf_locked numeric)");
+      await tx.query("INSERT INTO public.monthly_savings (user_id, month, gx_bank) VALUES ($1, '2026-08-01', 500)", [owner]);
+      await tx.exec(drop);
+      return count(tx, "SELECT count(*) AS n FROM pg_class WHERE relname = 'monthly_savings'");
+    });
+    expect(gone).toBe(0);
   });
 
   it("keeps row-level security on for every table, with policies only for signed-in users", async () => {

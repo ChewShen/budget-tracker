@@ -69,7 +69,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 
 ### New projects start fresh, no spreadsheet import
 - **Why:** The import script (`migrate_excel.py`, removed 2026-11-29) read one particular spreadsheet: its layout, its category names, its bank columns. Anyone else would have to rewrite it to fit theirs, which is more work than starting in the app, where a new account already gets starter categories and tags. So the README offers one setup, `scripts/schema.sql`.
-- **What stays:** `scripts/legacy/` keeps the first tables and `secure_rls.sql`, because that, plus the migrations, is how the production database was really built. The tests replay it and check `schema.sql` builds the same database. The old `monthly_savings` table stays in production as a backup of the imported savings history.
+- **What stays:** `scripts/legacy/` keeps the first tables and `secure_rls.sql`, because that, plus the migrations, is how the production database was really built. The tests replay it and check `schema.sql` builds the same database. The old `monthly_savings` table stayed in production as a backup of the imported savings history until 2026-12-06, when `2026-12-06_drop_monthly_savings.sql` dropped it (the history lives on in `savings_balances`, and in the weekly backups taken before).
 
 ### Savings accounts are rows, not columns
 - **Why:** Savings started as one row per month with fixed columns copied from the spreadsheet (main checking, GXBank + rate, RYT + rate, EPF). That only fit one person's banks. Now each person has their own accounts (`savings_accounts`, liquid or locked) and one balance per account per month (`savings_balances`, with that month's interest rate).
