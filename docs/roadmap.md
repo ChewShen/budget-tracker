@@ -13,7 +13,7 @@ New features are paused while the current app is made sturdier, in this order:
 3. ~~**Browser tests (Playwright)** in CI: add an expense, record balances, edit a bill~~ (unreleased: `e2e/`, in demo mode). Still to do: **confirm an Inbox item**, which demo mode doesn't have (the Inbox needs an account), so it needs a real Supabase in CI or faked Supabase responses in the browser. Its logic is unit-tested in `tests/inbox.test.ts` meanwhile.
 4. **Shortcut endpoint hardening**: ~~a rate limit per token~~ (v0.30.0, `2026-12-05_ingest_rate_limit.sql`); ~~security headers~~ (v0.30.0: a light set, no script rules); optionally a per-IP rule in the Vercel firewall.
    - **Later, if wanted: a full CSP for scripts.** Blocks injected scripts as a second wall behind React's escaping. Considered 2026-12-06 and put off as too complex for now: Next.js writes inline scripts into every page, so it needs a nonce from the middleware (pages then render per request instead of prebuilt), the theme script in `layout.tsx` takes the nonce, and it should run as Report-Only with a `/api/csp-report` route for a few days before enforcing.
-5. **Clean-up**: Recharts v3; Tailwind 4 (also clears the dev-only `braces` audit warning); check the August 2026 imported balances, then drop the `monthly_savings` backup table.
+5. **Clean-up**: ~~Recharts v3~~ (unreleased); Tailwind 4 (also clears the dev-only `braces` audit warning); check the August 2026 imported balances, then drop the `monthly_savings` backup table.
 
 ## Paused new features (agreed order; tests shipped in v0.22.0, shops it remembers in v0.23.0)
 
@@ -46,7 +46,7 @@ New features are paused while the current app is made sturdier, in this order:
 
 ## Robustness
 
-- See "Now: strengthen what's there" at the top for the agreed list (browser tests, Recharts v3, …).
+- See "Now: strengthen what's there" at the top for the agreed list (Tailwind 4, the August balances, …).
 
 ## Data housekeeping
 

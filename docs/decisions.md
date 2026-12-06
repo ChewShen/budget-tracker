@@ -20,7 +20,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 - **Also:** A custom `pointer-fine` variant tells mouse from touch: scroll arrows and hover states for desktop, swipe for phones.
 
 ### Recharts, date-fns, lucide-react
-- **Recharts** for the trend and savings charts, because it's declarative React and good enough for a handful of charts. Simple visuals (category bars, the spending calendar) are plain HTML/CSS, which is lighter and more accessible. Recharts v2 is deprecated; the upgrade is on the roadmap.
+- **Recharts** for the trend and savings charts, because it's declarative React and good enough for a handful of charts. Simple visuals (category bars, the spending calendar) are plain HTML/CSS, which is lighter and more accessible. On Recharts v3 since 2026-12-06. Two v3 defaults are turned off to keep the charts as they were: the keyboard layer (`accessibilityLayer={false}`: on a phone it only drew a focus outline round a tapped chart and bar) and the hover highlight's border (`stroke: "none"` on the tooltip cursor). Tapping a bar reads the month from the bar's `payload`, the typed way in v3.
 - **date-fns** for month maths (days in month, due dates clamped to the month's end, "3 days to expiry"). It's tree-shakeable and works on plain `Date`s.
 - **lucide-react** for icons: consistent stroke style, and only the icons used get bundled. Category icons are stored as keys (`categories.icon`) so they survive renames.
 

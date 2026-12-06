@@ -99,7 +99,7 @@ export function SpendHero({
 
       <div className="mt-6 h-28 w-full sm:h-32" aria-label={`Daily spend in ${monthLabel}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={daily} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barCategoryGap="18%">
+          <BarChart accessibilityLayer={false} data={daily} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barCategoryGap="18%">
             <XAxis
               dataKey="day"
               axisLine={false}
@@ -110,7 +110,7 @@ export function SpendHero({
               height={20}
             />
             <Tooltip
-              cursor={{ fill: "hsl(var(--foreground) / 0.06)", radius: 4 }}
+              cursor={{ fill: "hsl(var(--foreground) / 0.06)", stroke: "none", radius: 4 }}
               content={<DailyTooltip monthLabel={monthLabel} />}
             />
             <Bar
