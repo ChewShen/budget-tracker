@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Ask Claude about your budget (MCP server)**, local and read-only, in `mcp/` (see [`docs/mcp.md`](mcp.md)): eight tools for Claude Desktop or Claude Code (month summary, list expenses, compare with usual, bills status, budgets, savings and net worth, goals, Inbox), built on the app's own logic so the answers match the screens. Runs on the demo data by default; your own account is opt-in, signed in as you so RLS applies. `npm run mcp`, and `.mcp.json` registers it for Claude Code. 15 new tests: each tool against the demo's numbers, and the server over stdio.
+- **User Guide → Ask Claude about your budget**: what you can ask (with examples per area), what comes back, what it can't do, and the privacy side.
 
 ### Changed
 - The Monthly bills status (logged, due soon, overdue, auto) moved from the Overview page into `src/lib/bills.ts` (`billRowsFor`), shared by Overview and the MCP server. No change in the app.

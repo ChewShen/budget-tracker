@@ -7,6 +7,8 @@ A small [MCP](https://modelcontextprotocol.io) server that lets Claude (Claude D
 - **Local.** It runs on your computer and talks to Claude over stdio. No port is opened and nothing is deployed.
 - **Same numbers as the app.** The tools call the logic in `src/lib/` that the app's pages use (forecast, budgets, bills, insights, savings, goals, instalments). The tests check the answers against what the demo's screens show.
 
+For what you can ask and how to read the answers, see the [User Guide → Ask Claude about your budget](user-guide.md#12-ask-claude-about-your-budget-optional). This page is the setup and the technical side.
+
 ## Tools
 
 | Tool | Answers | Built on |
