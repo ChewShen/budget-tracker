@@ -120,7 +120,7 @@ Each entry covers what was chosen, why, and what it costs. For what changed and 
 
 ### Dependency audit: runtime first
 - **Rule:** `npm audit --omit=dev` (what ships to users and the server) must be clean; anything there is fixed straight away. Dev-only findings are judged on whether untrusted input can reach them.
-- **As of v0.24.1:** runtime is clean. `npm audit` reports 7 "high" findings that are all one advisory in `braces` (stack exhaustion from deeply nested glob patterns), pulled in only by Tailwind 3 and `eslint-config-next` at build time, which only ever see the project's own patterns. No fixed `braces` exists; `npm audit fix --force` would jump to Tailwind 4, a breaking rewrite of the styling setup. Left as is; Tailwind 4 is on the roadmap's clean-up list as its own change.
+- **As of v0.24.1:** runtime is clean. `npm audit` reports 7 "high" findings that are all one advisory in `braces` (stack exhaustion from deeply nested glob patterns), pulled in only by Tailwind 3 and `eslint-config-next` at build time, which only ever see the project's own patterns. No fixed `braces` exists; `npm audit fix --force` would jump to Tailwind 4, a breaking rewrite of the styling setup. Left as is; Tailwind 4 is on the roadmap as its own change (moved to Later, bigger on 2026-12-06; the `braces` warning itself is gone since v0.30.1).
 
 ## 4. Features
 
