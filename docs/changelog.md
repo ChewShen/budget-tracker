@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Planned
+- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
+- [ ] Configure custom domain (optional).
+
+---
+
+## [0.31.0] - 2026-12-06
+
 ### Added
 - **Ask Claude about your budget (MCP server)**, local and read-only, in `mcp/` (see [`docs/mcp.md`](mcp.md)): eight tools for Claude Desktop or Claude Code (month summary, list expenses, compare with usual, bills status, budgets, savings and net worth, goals, Inbox), built on the app's own logic so the answers match the screens. Runs on the demo data by default; your own account is opt-in, signed in as you so RLS applies. `npm run mcp`, and `.mcp.json` registers it for Claude Code. 15 new tests: each tool against the demo's numbers, and the server over stdio.
 
@@ -21,12 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Database
 - `2026-12-06_drop_monthly_savings.sql`: drops `monthly_savings`. It refuses, changing nothing, if someone's savings there were never copied into savings accounts. `2026-09-30_savings_accounts.sql` still re-runs without it (its before/after check against the old table is gone).
-
-### Planned
-- See [`docs/roadmap.md`](roadmap.md) for the idea backlog.
-- [ ] Configure custom domain (optional).
-
----
 
 ## [0.30.1] - 2026-12-06
 
